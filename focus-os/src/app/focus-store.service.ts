@@ -32,25 +32,25 @@ function isSession(value: unknown): value is FocusSession {
     && hasString(value, 'notes');
 }
 
-/** Converts an old exclusive Deep Work category into orthogonal fields. */
+/** Maps legacy Deep Work sessions into the supported activity areas. */
 function normalizeSession(session: FocusSession): FocusSession {
   const legacyDeepWork = (session.category as string) === 'Deep Work';
-  return { ...session, category: legacyDeepWork ? (session.projectId ? 'Project' : 'Other') : session.category,
-    isDeepWork: session.isDeepWork ?? legacyDeepWork };
+  const { isDeepWork: _legacy, ...stored } = session as FocusSession & { isDeepWork?: boolean };
+  return { ...stored, category: legacyDeepWork ? (session.projectId ? 'Project' : 'Other') : session.category };
 }
 
 /** Migrates a stored pending review without assigning its rating early. */
 function normalizePending(session: PendingFocusSession): PendingFocusSession {
   const legacyDeepWork = (session.category as string) === 'Deep Work';
-  return { ...session, category: legacyDeepWork ? (session.projectId ? 'Project' : 'Other') : session.category,
-    isDeepWork: session.isDeepWork ?? legacyDeepWork };
+  const { isDeepWork: _legacy, ...stored } = session as PendingFocusSession & { isDeepWork?: boolean };
+  return { ...stored, category: legacyDeepWork ? (session.projectId ? 'Project' : 'Other') : session.category };
 }
 
-/** Converts an old timer category into the new activity-area model. */
+/** Maps a legacy timer category into the supported activity areas. */
 function normalizeTimer(timer: FocusTimerState): FocusTimerState {
   const legacyDeepWork = (timer.category as string) === 'Deep Work';
-  return { ...timer, category: legacyDeepWork ? (timer.projectId ? 'Project' : 'Other') : timer.category,
-    isDeepWork: timer.isDeepWork ?? legacyDeepWork };
+  const { isDeepWork: _legacy, ...stored } = timer as FocusTimerState & { isDeepWork?: boolean };
+  return { ...stored, category: legacyDeepWork ? (timer.projectId ? 'Project' : 'Other') : timer.category };
 }
 
 /** Validates one legacy pending focus review. */
@@ -85,9 +85,15 @@ function isCompletion(value: unknown): value is HabitCompletion {
 
 /** Validates one legacy project. */
 function isProject(value: unknown): value is Project {
-  return isObject(value) && hasString(value, 'id') && hasString(value, 'name')
+  if (!isObject(value)) return false;
+  const date = value['deadlineDate'];
+  const time = value['deadlineTime'];
+  const validDate = date === undefined || typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const validTime = time === undefined || typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+  return hasString(value, 'id') && hasString(value, 'name')
     && hasString(value, 'description') && hasString(value, 'color')
-    && ['Active', 'Paused', 'Completed'].includes(String(value['status'])) && hasString(value, 'createdAt');
+    && ['Active', 'Paused', 'Completed'].includes(String(value['status'])) && hasString(value, 'createdAt')
+    && validDate && validTime && (!time || !!date);
 }
 
 /** Validates one legacy weekly goal. */
@@ -189,9 +195,9 @@ export class FocusStore {
   }
 
   /** Starts a new timed focus session. */
-  startTimer(title: string, category: FocusCategory, projectId = '', isDeepWork = false): Promise<boolean> {
+  startTimer(title: string, category: FocusCategory, projectId = ''): Promise<boolean> {
     const now = Date.now();
-    const timer: FocusTimerState = { status: 'running', title: title.trim(), category, projectId, isDeepWork, beganAt: now, startedAt: now, elapsedMs: 0 };
+    const timer: FocusTimerState = { status: 'running', title: title.trim(), category, projectId, beganAt: now, startedAt: now, elapsedMs: 0 };
     return this.update(data => ({ ...data, timer }));
   }
 
@@ -282,8 +288,8 @@ export class FocusStore {
   }
 
   /** Adds an active project. */
-  addProject(name: string, description: string, color: string): Promise<boolean> {
-    const project = this.createProject(name, description, color);
+  addProject(name: string, description: string, color: string, deadlineDate = '', deadlineTime = ''): Promise<boolean> {
+    const project = this.createProject(name, description, color, deadlineDate, deadlineTime);
     return project.name ? this.update(data => ({ ...data, projects: [project, ...data.projects] })) : Promise.resolve(false);
   }
 
@@ -402,7 +408,7 @@ export class FocusStore {
     const durationSeconds = Math.floor(elapsed / 1000);
     const end = new Date();
     const start = new Date(timer.beganAt ?? end.getTime() - elapsed);
-    return { id: newId(), title: timer.title || 'Focus session', category: timer.category, isDeepWork: timer.isDeepWork,
+    return { id: newId(), title: timer.title || 'Focus session', category: timer.category,
       ...(timer.projectId ? { projectId: timer.projectId } : {}), startAt: start.toISOString(),
       endAt: end.toISOString(), durationMinutes: durationSeconds / 60, durationSeconds, rating: 0, notes: '' };
   }
@@ -416,9 +422,10 @@ export class FocusStore {
   }
 
   /** Creates a normalized project record. */
-  private createProject(name: string, description: string, color: string): Project {
+  private createProject(name: string, description: string, color: string, deadlineDate = '', deadlineTime = ''): Project {
     return { id: newId(), name: name.trim(), description: description.trim(), color,
-      status: 'Active', createdAt: this.today() };
+      status: 'Active', createdAt: this.today(), ...(deadlineDate ? { deadlineDate } : {}),
+      ...(deadlineDate && deadlineTime ? { deadlineTime } : {}) };
   }
 
   /** Removes a project reference from the pending session. */

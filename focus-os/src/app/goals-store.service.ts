@@ -50,13 +50,12 @@ export class GoalsStore {
     finally { if (version === this.loadVersion) this.loading.set(false); }
   }
 
-  /** Creates the familiar weekly focus, learning, and movement targets. */
+  /** Creates weekly learning and movement targets for a new account. */
   private async createDefaults(userId: string): Promise<GoalDefinition[]> {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const today = new Date();
     const week = periodRange('week', today, zone).start;
     const defaults: GoalInput[] = [
-      { title: 'Deep work', domain: 'focus', metric: 'minutes', targetValue: 1200, period: 'week', filters: { is_deep_work: true }, effectiveFrom: week, timeZone: zone },
       { title: 'Learning', domain: 'focus', metric: 'minutes', targetValue: 300, period: 'week', filters: { focus_category: 'Learning' }, effectiveFrom: week, timeZone: zone },
       { title: 'Movement', domain: 'sport', metric: 'minutes', targetValue: 180, period: 'week', filters: {}, effectiveFrom: week, timeZone: zone },
     ];

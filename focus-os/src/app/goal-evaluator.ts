@@ -71,10 +71,9 @@ function matchingActivities(version: GoalVersion, activities: GoalActivities, ra
   return habitActivities(version, activities, range);
 }
 
-/** Applies the independent activity-area and Deep Work goal filters. */
+/** Applies the selected focus activity-area filter. */
 function matchesFocus(item: GoalActivities['sessions'][number], version: GoalVersion): boolean {
-  return (!version.filters.focus_category || item.category === version.filters.focus_category)
-    && (version.filters.is_deep_work !== true || item.isDeepWork);
+  return !version.filters.focus_category || item.category === version.filters.focus_category;
 }
 
 /** Adds workout-derived habit days to habit goals without duplicate-day counts. */

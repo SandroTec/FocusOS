@@ -24,7 +24,7 @@ describe('parseLegacyData', () => {
     expect(migrated?.sessions[0].rating).toBe(0);
     expect(migrated?.pendingSession?.id).toBe('session-1');
     expect(migrated?.sessions[0].category).toBe('Other');
-    expect(migrated?.sessions[0].isDeepWork).toBe(true);
+    expect('isDeepWork' in (migrated?.sessions[0] ?? {})).toBe(false);
   });
 
   /** Adds the generated Sport habit when importing workout history. */

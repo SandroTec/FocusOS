@@ -19,11 +19,10 @@
     <main class="main-content">
       <header class="topbar">
         <div><p class="eyebrow">YOUR PERSONAL ANALYTICS</p><h1>{{ pageTitle }}</h1></div>
-        <div class="topbar-actions">@if (store.data().timer.status !== 'idle') { <a class="timer-chip" routerLink="/focus"><i></i>{{ timerLabel() }}<span>{{ store.data().timer.status === 'running' ? 'Running' : 'Paused' }}</span></a> }<span class="live-status"><i></i> {{ auth.user()?.email }}</span></div>
+        <div class="topbar-actions">@if (store.data().timer.status !== 'idle') { <a class="timer-chip" routerLink="/focus"><i></i>{{ timerLabel() }}<span>{{ store.data().timer.status === 'running' ? 'Running' : 'Paused' }}</span></a> }</div>
       </header>
       <div class="page-date">{{ dateLabel }}</div>
       <router-outlet />
-      <footer class="footer-note"><span><i></i> Your data, in sync</span><span>Saved to your account <b>·</b> FocusOS MVP</span></footer>
     </main>
     @if (store.error()) {
       <div class="store-error" role="alert"><span>{{ store.error() }}</span><button (click)="store.clearError()" aria-label="Dismiss error">×</button></div>

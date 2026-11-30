@@ -24,7 +24,6 @@ export class GoalsPage {
   protected targetValue = 300;
   protected startDate = periodRange('week', new Date(), this.timeZone).start;
   protected focusCategory: FocusCategory | '' = '';
-  protected deepWorkOnly = true;
   protected sportName = '';
   protected habitId = '';
   protected editingId: string | null = null;
@@ -41,7 +40,6 @@ export class GoalsPage {
   protected domainChanged(): void {
     this.metric = this.domain === 'habit' ? 'completions' : 'minutes';
     this.focusCategory = '';
-    this.deepWorkOnly = false;
     this.sportName = '';
     this.habitId = '';
   }
@@ -78,7 +76,6 @@ export class GoalsPage {
     this.period = version.period;
     this.targetValue = version.targetValue;
     this.focusCategory = version.filters.focus_category ?? '';
-    this.deepWorkOnly = version.filters.is_deep_work === true;
     this.sportName = version.filters.sport_name ?? '';
     this.habitId = version.filters.habit_id ?? '';
     this.startDate = version.effectiveFrom;
@@ -121,7 +118,7 @@ export class GoalsPage {
 
   /** Builds the optional filters for the chosen activity area. */
   private filters(): GoalFilters {
-    if (this.domain === 'focus') return { ...(this.focusCategory ? { focus_category: this.focusCategory } : {}), ...(this.deepWorkOnly ? { is_deep_work: true } : {}) };
+    if (this.domain === 'focus') return this.focusCategory ? { focus_category: this.focusCategory } : {};
     if (this.domain === 'sport') return this.sportName.trim() ? { sport_name: this.sportName.trim() } : {};
     return this.habitId ? { habit_id: this.habitId } : {};
   }
@@ -148,7 +145,6 @@ export class GoalsPage {
     this.targetValue = 300;
     this.startDate = periodRange('week', new Date(), this.timeZone).start;
     this.focusCategory = '';
-    this.deepWorkOnly = true;
     this.sportName = '';
     this.habitId = '';
   }

@@ -162,13 +162,13 @@ export class FocusRepository {
   }
 
   /** Converts a project to its database column names. */
-  private projectRow = (item: AppData['projects'][number], user_id: string): Row => ({ id: item.id, user_id, name: item.name, description: item.description, color: item.color, status: item.status, created_at: item.createdAt });
+  private projectRow = (item: AppData['projects'][number], user_id: string): Row => ({ id: item.id, user_id, name: item.name, description: item.description, color: item.color, status: item.status, created_at: item.createdAt, deadline_date: item.deadlineDate ?? null, deadline_time: item.deadlineTime ?? null });
   /** Converts a habit to its database column names. */
   private habitRow = (item: AppData['habits'][number], user_id: string): Row => ({ id: item.id, user_id, name: item.name, color: item.color, archived: item.archived, created_at: item.createdAt });
   /** Converts a session to its database column names. */
   private sessionRow = (item: FocusSession, user_id: string): Row => {
-    const { projectId, startAt, endAt, durationMinutes, durationSeconds, isDeepWork, ...fields } = item;
-    return { ...fields, user_id, is_deep_work: isDeepWork, project_id: projectId ?? null, start_at: startAt, end_at: endAt,
+    const { projectId, startAt, endAt, durationMinutes, durationSeconds, ...fields } = item;
+    return { ...fields, user_id, is_deep_work: false, project_id: projectId ?? null, start_at: startAt, end_at: endAt,
       duration_minutes: durationMinutes, duration_seconds: durationSeconds ?? null };
   };
   /** Converts a workout to its database column names. */
@@ -196,14 +196,14 @@ export class FocusRepository {
   /** Converts a timer to its user-state database row. */
   private timerRow(timer: AppData['timer'], user_id: string): Row {
     return { user_id, timer_status: timer.status, title: timer.title, category: timer.category,
-      timer_is_deep_work: timer.isDeepWork, project_id: timer.projectId || null, began_at: timer.beganAt, started_at: timer.startedAt,
+      timer_is_deep_work: false, project_id: timer.projectId || null, began_at: timer.beganAt, started_at: timer.startedAt,
       elapsed_ms: timer.elapsedMs };
   }
 
   /** Maps database fields to a focus session model. */
-  private sessionModel = (row: Row): FocusSession => ({ id: row['id'], title: row['title'], category: row['category'], isDeepWork: Boolean(row['is_deep_work']), projectId: row['project_id'] ?? undefined, startAt: row['start_at'], endAt: row['end_at'], durationMinutes: Number(row['duration_minutes']), durationSeconds: row['duration_seconds'] === null ? undefined : Number(row['duration_seconds']), rating: Number(row['rating']), notes: row['notes'] });
+  private sessionModel = (row: Row): FocusSession => ({ id: row['id'], title: row['title'], category: row['category'], projectId: row['project_id'] ?? undefined, startAt: row['start_at'], endAt: row['end_at'], durationMinutes: Number(row['duration_minutes']), durationSeconds: row['duration_seconds'] === null ? undefined : Number(row['duration_seconds']), rating: Number(row['rating']), notes: row['notes'] });
   /** Maps database fields to a project model. */
-  private projectModel = (row: Row): AppData['projects'][number] => ({ id: row['id'], name: row['name'], description: row['description'], color: row['color'], status: row['status'], createdAt: row['created_at'] });
+  private projectModel = (row: Row): AppData['projects'][number] => ({ id: row['id'], name: row['name'], description: row['description'], color: row['color'], status: row['status'], createdAt: row['created_at'], deadlineDate: row['deadline_date'] ?? undefined, deadlineTime: row['deadline_time']?.slice(0, 5) ?? undefined });
   /** Maps database fields to a habit model. */
   private habitModel = (row: Row): AppData['habits'][number] => ({ id: row['id'], name: row['id'] === SPORTS_HABIT_ID ? 'Sport' : row['name'], color: row['color'], archived: row['archived'], createdAt: row['created_at'] });
   /** Maps database fields to a completion model. */
@@ -213,14 +213,14 @@ export class FocusRepository {
   /** Maps database fields to a weekly target model. */
   private goalModel = (row: Row): AppData['goals'][number] => ({ id: row['id'], label: row['label'], targetMinutes: Number(row['target_minutes']), category: row['category'] });
   /** Maps the singleton database row to the timer model. */
-  private timerModel(row: Row): AppData['timer'] { return { status: row['timer_status'], title: row['title'], category: row['category'], isDeepWork: Boolean(row['timer_is_deep_work']), projectId: row['project_id'] ?? '', beganAt: row['began_at'], startedAt: row['started_at'], elapsedMs: Number(row['elapsed_ms']) }; }
+  private timerModel(row: Row): AppData['timer'] { return { status: row['timer_status'], title: row['title'], category: row['category'], projectId: row['project_id'] ?? '', beganAt: row['began_at'], startedAt: row['started_at'], elapsedMs: Number(row['elapsed_ms']) }; }
 
   /** Converts application data into the atomic import RPC format. */
   private importPayload(data: AppData): Row {
     return {
-      projects: data.projects.map(item => ({ id: item.id, name: item.name, description: item.description, color: item.color, status: item.status, created_at: item.createdAt })),
+      projects: data.projects.map(item => ({ id: item.id, name: item.name, description: item.description, color: item.color, status: item.status, created_at: item.createdAt, deadline_date: item.deadlineDate ?? null, deadline_time: item.deadlineTime ?? null })),
       habits: data.habits.map(item => ({ id: item.id, name: item.name, color: item.color, archived: item.archived, created_at: item.createdAt })),
-      sessions: data.sessions.map(item => ({ id: item.id, title: item.title, category: item.category, is_deep_work: item.isDeepWork, project_id: item.projectId ?? null, start_at: item.startAt, end_at: item.endAt, duration_minutes: item.durationMinutes, duration_seconds: item.durationSeconds ?? null, rating: item.rating, notes: item.notes })),
+      sessions: data.sessions.map(item => ({ id: item.id, title: item.title, category: item.category, is_deep_work: false, project_id: item.projectId ?? null, start_at: item.startAt, end_at: item.endAt, duration_minutes: item.durationMinutes, duration_seconds: item.durationSeconds ?? null, rating: item.rating, notes: item.notes })),
       sports: data.sports.map(item => ({ id: item.id, sport: item.sport, duration_minutes: item.durationMinutes, date: item.date, intensity: item.intensity, notes: item.notes })),
       completions: data.completions.map(item => ({ id: item.id, habit_id: item.habitId, date: item.date })),
       goals: data.goals.map(item => ({ id: item.id, label: item.label, target_minutes: item.targetMinutes, category: item.category })),

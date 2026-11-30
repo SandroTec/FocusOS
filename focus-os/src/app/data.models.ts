@@ -12,7 +12,6 @@ export interface FocusSession {
   id: string;
   title: string;
   category: FocusCategory;
-  isDeepWork: boolean;
   projectId?: string;
   startAt: string;
   endAt: string;
@@ -60,6 +59,8 @@ export interface Project {
   color: string;
   status: ProjectStatus;
   createdAt: string;
+  deadlineDate?: string;
+  deadlineTime?: string;
 }
 
 /** A configurable target for a weekly activity category. */
@@ -75,7 +76,6 @@ export interface FocusTimerState {
   status: 'idle' | 'running' | 'paused';
   title: string;
   category: FocusCategory;
-  isDeepWork: boolean;
   projectId: string;
   beganAt: number | null;
   startedAt: number | null;
@@ -103,7 +103,6 @@ export const emptyAppData = (): AppData => ({
   completions: [],
   projects: [],
   goals: [
-    { id: 'goal-focus', label: 'Deep work', targetMinutes: 1200, category: 'Deep Work' },
     { id: 'goal-learning', label: 'Learning', targetMinutes: 300, category: 'Learning' },
     { id: 'goal-sport', label: 'Movement', targetMinutes: 180, category: 'Sports' },
   ],
@@ -111,7 +110,6 @@ export const emptyAppData = (): AppData => ({
     status: 'idle',
     title: '',
     category: 'Other',
-    isDeepWork: false,
     projectId: '',
     beganAt: null,
     startedAt: null,

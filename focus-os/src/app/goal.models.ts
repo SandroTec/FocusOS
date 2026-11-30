@@ -7,7 +7,6 @@ export type GoalStatus = 'active' | 'paused' | 'archived';
 
 export interface GoalFilters {
   focus_category?: FocusCategory;
-  is_deep_work?: boolean;
   sport_name?: string;
   habit_id?: string;
 }

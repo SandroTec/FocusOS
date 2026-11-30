@@ -19,13 +19,12 @@ export class FocusPage implements OnDestroy {
   protected title = '';
   protected category: FocusCategory | '' = '';
   protected projectId = '';
-  protected timerIsDeepWork = false;
   protected manualTitle = '';
   protected manualCategory: FocusCategory = 'Project';
   protected manualProjectId = '';
-  protected manualIsDeepWork = false;
-  protected manualStart = this.today + 'T09:00';
-  protected manualEnd = this.today + 'T10:00';
+  protected manualStart = this.today;
+  protected manualDuration = 60;
+  protected manualDurationUnit: 'minutes' | 'hours' = 'minutes';
   protected manualRating = 4;
   protected manualNotes = '';
   protected editingId: string | null = null;
@@ -46,12 +45,11 @@ export class FocusPage implements OnDestroy {
   /** Starts a timer after validating its required fields. */
   protected async start(): Promise<void> {
     if (!this.title.trim() || !this.category || !this.projectId || this.data().pendingSession) return;
-    const saved = await this.store.startTimer(this.title, this.category, this.projectId === 'none' ? '' : this.projectId, this.timerIsDeepWork);
+    const saved = await this.store.startTimer(this.title, this.category, this.projectId === 'none' ? '' : this.projectId);
     if (!saved) return;
     this.title = '';
     this.category = '';
     this.projectId = '';
-    this.timerIsDeepWork = false;
   }
   /** Stops the timer and opens its rating form. */
   protected async stop(): Promise<void> {
@@ -81,11 +79,24 @@ export class FocusPage implements OnDestroy {
 
   /** Builds a validated manual session record from the form. */
   private buildManualSession(): Omit<FocusSession, 'id'> | null {
-    const start = new Date(this.manualStart);
-    const end = new Date(this.manualEnd);
-    const minutes = Math.round((end.getTime() - start.getTime()) / 60_000);
+    const start = new Date(`${this.manualStart}T00:00`);
+    const minutes = this.durationInMinutes();
+    const end = new Date(start.getTime() + minutes * 60_000);
     if (!this.manualTitle.trim() || !Number.isFinite(minutes) || minutes <= 0 || this.manualRating < 1 || this.manualRating > 5) return null;
     return this.manualSessionValues(start, end, minutes);
+  }
+
+  /** Converts the manual duration input to the stored minute unit. */
+  private durationInMinutes(): number {
+    const multiplier = this.manualDurationUnit === 'hours' ? 60 : 1;
+    return Math.round(Number(this.manualDuration) * multiplier);
+  }
+
+  /** Keeps the entered duration unchanged when switching its display unit. */
+  protected setManualDurationUnit(unit: 'minutes' | 'hours'): void {
+    const minutes = this.durationInMinutes();
+    this.manualDurationUnit = unit;
+    this.manualDuration = unit === 'hours' ? minutes / 60 : minutes;
   }
 
   /** Collects the validated values shared by manual create and edit. */
@@ -93,7 +104,6 @@ export class FocusPage implements OnDestroy {
     return {
       title: this.manualTitle.trim(),
       category: this.manualCategory,
-      isDeepWork: this.manualIsDeepWork,
       ...(this.manualProjectId ? { projectId: this.manualProjectId } : {}),
       startAt: start.toISOString(),
       endAt: end.toISOString(),
@@ -119,9 +129,9 @@ export class FocusPage implements OnDestroy {
     this.manualTitle = session.title;
     this.manualCategory = session.category;
     this.manualProjectId = session.projectId ?? '';
-    this.manualIsDeepWork = session.isDeepWork;
-    this.manualStart = this.toLocalInput(session.startAt);
-    this.manualEnd = this.toLocalInput(session.endAt);
+    this.manualStart = localDateKey(new Date(session.startAt));
+    this.manualDuration = session.durationMinutes;
+    this.manualDurationUnit = 'minutes';
     this.manualRating = session.rating;
     this.manualNotes = session.notes;
   }
@@ -131,9 +141,9 @@ export class FocusPage implements OnDestroy {
     this.manualTitle = '';
     this.manualCategory = 'Project';
     this.manualProjectId = '';
-    this.manualIsDeepWork = false;
-    this.manualStart = this.today + 'T09:00';
-    this.manualEnd = this.today + 'T10:00';
+    this.manualStart = this.today;
+    this.manualDuration = 60;
+    this.manualDurationUnit = 'minutes';
     this.manualRating = 4;
     this.manualNotes = '';
   }
@@ -147,13 +157,12 @@ export class FocusPage implements OnDestroy {
     if (hours) return hours + 'h ' + remainingMinutes + 'm';
     return remainingMinutes + 'm' + (remainingSeconds ? ' ' + remainingSeconds + 's' : '');
   }
+  /** Indicates whether a session timestamp contains a visible time of day. */
+  protected hasRecordedTime(value: string): boolean {
+    const date = new Date(value);
+    return date.getHours() !== 0 || date.getMinutes() !== 0;
+  }
   /** Looks up a project's display name. */
   protected projectName(id: string): string { return this.data().projects.find(item => item.id === id)?.name ?? 'Project'; }
 
-  /** Converts an ISO timestamp to the local datetime-input format. */
-  private toLocalInput(value: string): string {
-    const date = new Date(value);
-    const offset = date.getTimezoneOffset();
-    return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 16);
-  }
 }

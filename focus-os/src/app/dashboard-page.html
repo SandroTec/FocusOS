@@ -1,9 +1,9 @@
 <section class="dashboard-grid" aria-label="FocusOS dashboard">
   <article class="panel focus-panel">
-    <div class="panel-heading"><div><p class="eyebrow">YOUR PERFORMANCE</p><h2>Focus</h2></div><a class="subtle-link" routerLink="/focus">Open tracker ↗</a></div>
+    <div class="panel-heading"><div><p class="eyebrow">YOUR PERFORMANCE</p><h2>Focus <small class="performance-period">· {{ performancePeriod() === 'daily' ? 'Daily' : 'Weekly' }}</small></h2></div><div class="focus-actions"><a class="subtle-link" routerLink="/focus">Open tracker ↗</a><button class="performance-toggle" type="button" (click)="togglePerformancePeriod()">{{ performancePeriod() === 'daily' ? 'Show weekly' : 'Show daily' }}</button></div></div>
     <div class="focus-content">
-      <div class="category-ring" [style.background]="categoryChart()" role="img" [attr.aria-label]="'Weekly activity areas: Project work ' + hours(metrics().projectMinutes) + ', Learning ' + hours(metrics().learning) + ', Other ' + hours(metrics().otherMinutes)"><div class="ring-inner"><strong>{{ hours(metrics().weeklyMinutes) }}</strong><small>THIS WEEK</small></div></div>
-      <div class="category-stats"><div><span><i class="legend-dot violet"></i> Project work</span><strong>{{ hours(metrics().projectMinutes) }}</strong></div><div><span><i class="legend-dot cyan"></i> Learning</span><strong>{{ hours(metrics().learning) }}</strong></div><div><span><i class="legend-dot slate"></i> Other</span><strong>{{ hours(metrics().otherMinutes) }}</strong></div><div><span><i class="legend-dot mint"></i> Deep Work <small>subset</small></span><strong>{{ hours(metrics().deepMinutes) }}</strong></div></div>
+      <div class="category-ring" [style.background]="categoryChart()" role="img" [attr.aria-label]="(performancePeriod() === 'daily' ? 'Daily' : 'Weekly') + ' activity areas: Project work ' + hours(focusBreakdown().projectMinutes) + ', Learning ' + hours(focusBreakdown().learning) + ', Other ' + hours(focusBreakdown().otherMinutes)"><div class="ring-inner"><strong>{{ hours(focusBreakdown().totalMinutes) }}</strong><small>{{ performancePeriod() === 'daily' ? 'TODAY' : 'THIS WEEK' }}</small></div></div>
+      <div class="category-stats"><div><span><i class="legend-dot violet"></i> Project work</span><strong>{{ hours(focusBreakdown().projectMinutes) }}</strong></div><div><span><i class="legend-dot cyan"></i> Learning</span><strong>{{ hours(focusBreakdown().learning) }}</strong></div><div><span><i class="legend-dot slate"></i> Other</span><strong>{{ hours(focusBreakdown().otherMinutes) }}</strong></div></div>
     </div><div class="panel-glow"></div>
   </article>
 
@@ -21,8 +21,6 @@
 
   <article class="panel weekly-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR WEEK AT A GLANCE</p><h2>Activity</h2></div><span class="trend-pill">{{ metrics().sportCount }} workouts</span></div>
     <div class="activity-stats"><div><span class="legend-dot cyan"></span><strong>{{ hours(metrics().learning) }}</strong><small>Learning</small></div><div><span class="legend-dot violet"></span><strong>{{ hours(metrics().projectMinutes) }}</strong><small>Projects</small></div><div><span class="legend-dot orange"></span><strong>{{ metrics().habitRate }}%</strong><small>Habit completion</small></div></div>
-    @if (metrics().goal > 0) { <div class="goal-card"><div class="goal-copy"><span>Weekly deep work goal</span><strong>{{ hours(metrics().deepMinutes) }} <small>of {{ hours(metrics().goal) }}</small></strong></div><div class="progress-track"><span [style.width.%]="goalPercent()"></span></div></div> }
-    @else { <div class="goal-card"><div class="goal-copy"><span>No active weekly deep work goal</span><a class="action-link" routerLink="/goals">Create one →</a></div></div> }
     <p class="insight-note"><b>✦ A small insight</b>{{ insight() }}</p>
   </article>
 

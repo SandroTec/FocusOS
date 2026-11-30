@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppData, FocusSession, localDateKey, SPORTS_HABIT_ID, weekStart } from './data.models';
 import { FocusStore } from './focus-store.service';
@@ -16,8 +16,6 @@ interface DashboardMetrics {
   sportCount: number;
   habitRate: number;
   daily: number[];
-  goal: number;
-  deepMinutes: number;
 }
 
 interface DashboardGoalProgress {
@@ -26,6 +24,13 @@ interface DashboardGoalProgress {
   domain: string;
   period: GoalPeriod;
   evaluation: GoalEvaluation;
+}
+
+interface FocusBreakdown {
+  projectMinutes: number;
+  learning: number;
+  otherMinutes: number;
+  totalMinutes: number;
 }
 
 /** Returns session records whose start times fall within a date range. */
@@ -80,16 +85,16 @@ function dailyMinutes(sessions: FocusSession[], start: Date): number[] {
 }
 
 /** Builds the dashboard metrics for the current and previous weeks. */
-function buildMetrics(data: AppData, start: Date, deepGoal: number): DashboardMetrics {
+function buildMetrics(data: AppData, start: Date): DashboardMetrics {
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
   const previousStart = new Date(start);
   previousStart.setDate(previousStart.getDate() - 7);
-  return summarizeMetrics(data, start, end, previousStart, deepGoal);
+  return summarizeMetrics(data, start, end, previousStart);
 }
 
 /** Collects the calculated values used by dashboard cards and charts. */
-function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: Date, deepGoal: number): DashboardMetrics {
+function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: Date): DashboardMetrics {
   const sessions = sessionsInRange(data.sessions, start, end);
   const previous = totalMinutes(sessionsInRange(data.sessions, previousStart, start));
   return {
@@ -102,23 +107,7 @@ function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: 
     sportCount: sportsInRange(data, start, end),
     habitRate: habitCompletionRate(data, start, end),
     daily: dailyMinutes(sessions, start),
-    goal: deepGoal,
-    deepMinutes: totalMinutes(sessions.filter(item => item.isDeepWork)),
   };
-}
-
-/** Returns the active weekly deep-work target, with legacy fallback. */
-function deepWorkTarget(data: AppData, goals: GoalDefinition[]): number {
-  for (const goal of goals.filter(item => item.status === 'active')) {
-    const latest = goal.versions.at(-1);
-    if (!latest) continue;
-    const range = periodRange(latest.period, new Date(), latest.timeZone);
-    const version = versionForPeriod(goal, range);
-    if (version?.period === 'week' && version.domain === 'focus' && version.metric === 'minutes'
-      && version.filters.is_deep_work === true && !version.filters.focus_category) return version.targetValue;
-  }
-  if (goals.length) return 0;
-  return data.goals.find(item => item.category === 'Deep Work')?.targetMinutes ?? 0;
 }
 
 /** Presents weekly focus, habit, and activity analytics. */
@@ -134,9 +123,29 @@ export class DashboardPage {
   protected readonly days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   protected readonly activeHabits = computed(() => this.data().habits.filter(item => !item.archived));
   protected readonly startOfWeek = weekStart(this.today);
-  protected readonly metrics = computed(() => buildMetrics(this.data(), this.startOfWeek, deepWorkTarget(this.data(), this.goalStore.goals())));
+  protected readonly metrics = computed(() => buildMetrics(this.data(), this.startOfWeek));
+  protected readonly performancePeriod = signal<'daily' | 'weekly'>('weekly');
+  protected readonly focusBreakdown = computed(() => this.currentFocusBreakdown());
   protected readonly goalProgress = computed(() => this.currentGoalProgress());
   protected readonly insight = computed(() => this.buildInsight());
+
+  /** Selects today's or this week's saved focus sessions for the donut. */
+  private currentFocusBreakdown(): FocusBreakdown {
+    const sessions = this.performancePeriod() === 'daily'
+      ? this.metrics().sessions.filter(item => localDateKey(new Date(item.startAt)) === localDateKey(this.today))
+      : this.metrics().sessions;
+    return {
+      projectMinutes: totalMinutes(sessions.filter(item => item.category === 'Project')),
+      learning: totalMinutes(sessions.filter(item => item.category === 'Learning')),
+      otherMinutes: totalMinutes(sessions.filter(item => item.category === 'Other')),
+      totalMinutes: totalMinutes(sessions),
+    };
+  }
+
+  /** Switches the focus performance visualization between daily and weekly data. */
+  protected togglePerformancePeriod(): void {
+    this.performancePeriod.update(period => period === 'weekly' ? 'daily' : 'weekly');
+  }
 
   /** Evaluates each active goal for its current calendar period. */
   private currentGoalProgress(): DashboardGoalProgress[] {
@@ -169,17 +178,12 @@ export class DashboardPage {
     const value = this.metrics();
     if (!value.sessions.length) return 'Log your first focus session to see a personal weekly insight here.';
     const bestDay = value.daily.indexOf(Math.max(...value.daily));
-    return this.bestDayInsight(bestDay, value.deepMinutes, value.goal);
+    return this.bestDayInsight(bestDay);
   }
 
-  /** Describes progress toward the weekly deep work goal. */
-  private bestDayInsight(bestDay: number, deepMinutes: number, goal: number): string {
-    if (!goal) return `${this.days[bestDay]} is your most focused day so far. Set a weekly deep work goal to track your target.`;
-    if (deepMinutes >= goal && goal > 0) {
-      return `You reached your weekly deep work goal. ${this.days[bestDay]} was your most focused day.`;
-    }
-    const remaining = Math.round(Math.max(0, goal - deepMinutes));
-    return `${this.days[bestDay]} is your most focused day so far. ${remaining} minutes remain toward your deep work goal.`;
+  /** Describes the most focused day in the current week. */
+  private bestDayInsight(bestDay: number): string {
+    return `${this.days[bestDay]} is your most focused day so far this week.`;
   }
 
   /** Formats a duration in minutes as hours and minutes. */
@@ -189,10 +193,10 @@ export class DashboardPage {
     return `${Math.floor(total / 60)}h ${total % 60}m`;
   }
 
-  /** Builds a weekly category donut using the matching dashboard colors. */
+  /** Builds a category donut using the matching dashboard colors. */
   protected categoryChart(): string {
-    const value = this.metrics();
-    const total = value.weeklyMinutes;
+    const value = this.focusBreakdown();
+    const total = value.totalMinutes;
     if (!total) return 'conic-gradient(#2b3036 0deg 360deg)';
     const projectEnd = value.projectMinutes / total * 360;
     const learningEnd = projectEnd + value.learning / total * 360;
@@ -217,12 +221,6 @@ export class DashboardPage {
     const date = this.dateForDay(index);
     if (habitId === SPORTS_HABIT_ID) return this.data().sports.some(item => item.date === date);
     return this.data().completions.some(item => item.habitId === habitId && item.date === date);
-  }
-
-  /** Returns progress toward the weekly deep work target. */
-  protected goalPercent(): number {
-    const value = this.metrics();
-    return value.goal ? Math.min(100, value.deepMinutes / value.goal * 100) : 0;
   }
 
   /** Describes the weekly focus-minute change from the prior week. */

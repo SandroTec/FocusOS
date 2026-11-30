@@ -15,7 +15,6 @@
       @if (!editingId) { <label>Start tracking from<input name="goalStart" type="date" [(ngModel)]="startDate" required (change)="alignStartDate()"><small>Choose a past period to evaluate your existing history.</small></label> }
       @if (domain === 'focus') {
         <label>Activity area<select name="goalFocusCategory" [(ngModel)]="focusCategory"><option value="">All activity areas</option>@for (category of categories; track category) { <option [value]="category">{{ category === 'Project' ? 'Project work' : category }}</option> }</select></label>
-        <label class="goal-toggle"><input name="goalDeepWork" type="checkbox" [(ngModel)]="deepWorkOnly"><span>Deep Work sessions only</span></label>
       }
       @if (domain === 'sport') { <label>Sport type <span class="optional-label">Optional</span><input name="goalSport" [(ngModel)]="sportName" maxlength="48" placeholder="e.g. Running"></label> }
       @if (domain === 'habit') { <label>Habit <span class="optional-label">Optional</span><select name="goalHabit" [(ngModel)]="habitId"><option value="">All habits</option>@for (habit of habits(); track habit.id) { <option [value]="habit.id">{{ habit.name }}</option> }</select></label> }

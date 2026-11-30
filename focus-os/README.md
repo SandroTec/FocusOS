@@ -10,6 +10,7 @@ FocusOS is a personal productivity dashboard built with Angular standalone compo
    - `supabase/migrations/202610230001_initial_schema.sql` creates the user-owned activity tables, Row Level Security policies, the automatic Sport habit trigger, and the atomic legacy import function.
    - `supabase/migrations/202610250001_versioned_goals.sql` creates goal definitions and their version history, applies Row Level Security, and migrates existing weekly targets.
    - `supabase/migrations/202610280001_independent_deep_work.sql` separates activity areas from Deep Work, backfills existing sessions and timers, and updates stored goal filters.
+   - `supabase/migrations/202611300001_retire_deep_work_add_project_deadlines.sql` archives goals that only measured Deep Work and adds optional date or date-and-time deadlines to projects.
 4. Add these Authentication redirect URLs, adjusting the local port if needed:
    - `http://localhost:4200/auth/callback`
    - `http://localhost:4200/reset-password`
