@@ -469,6 +469,17 @@ h2 { font:600 19px 'Segoe UI',sans-serif; letter-spacing:-.55px; margin-top:5px;
 .week-calendar-row .week-number,.chart-meta .chart-trend { background:transparent; }
 [data-theme='light'] .form-stack label,[data-theme='light'] .inline-form label,[data-theme='light'] .session-info > span,[data-theme='light'] .session-duration { color:#52666b; }
 [data-theme='light'] .habit-cell.mint { background:#45e1a5; } [data-theme='light'] .habit-cell.cyan { background:#31c9f0; } [data-theme='light'] .habit-cell.violet { background:#a889fa; } [data-theme='light'] .habit-cell.orange { background:#ff9a50; }
+[data-theme='light'] .summary-strip > div { background:#fff;border-color:var(--line);box-shadow:0 8px 25px rgba(20,50,55,.07); }
+[data-theme='light'] .summary-strip span,[data-theme='light'] .habit-table-head { color:#52666b; }
+[data-theme='light'] .summary-strip strong,[data-theme='light'] .habit-label strong { color:#1c3035; }
+[data-theme='light'] .habit-table-row { border-color:var(--line); }
+[data-theme='light'] .habit-panel .habit-name,[data-theme='light'] .habit-panel .day-label,[data-theme='light'] .habit-panel .habit-legend { color:#43575c; }
+[data-theme='light'] .habit-check { background:#f4f8f8;border-color:#94a9ac;color:#123c32; }
+[data-theme='light'] .habit-check.checked { background:#49d9ad;border-color:#158767;box-shadow:none; }
+[data-theme='light'] .habit-check:disabled:not(.checked) { background:#e4ebeb;border-color:#c4d1d1;opacity:1; }
+[data-theme='light'] .habit-check:disabled.checked { opacity:1; }
+[data-theme='light'] .habit-edit-input,[data-theme='light'] .habit-edit-color { background:#f5f8f8;color:#1c3035;border-color:var(--line); }
+[data-theme='light'] .project-card h3 { color:color-mix(in srgb,var(--project-color) 65%,#20353a); }
 .week-calendar-row:hover:not(:disabled) { background:color-mix(in srgb,var(--accent-primary) 20%,transparent); }
 .week-calendar-row.selected:hover:not(:disabled) { background:color-mix(in srgb,var(--accent-primary) 25%,transparent); }
 .performance-toggle:hover { background:color-mix(in srgb,var(--accent-primary) 18%,transparent); }
