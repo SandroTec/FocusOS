@@ -16,13 +16,18 @@ export class AuthPage {
   protected email = '';
   protected password = '';
   protected confirmation = '';
+  protected showPassword = false;
   protected readonly busy = signal(false);
+  protected readonly confirmationSent = signal(false);
+  protected readonly resetComplete = signal(false);
   protected readonly message = signal('');
   protected readonly failure = signal('');
   protected get heading(): string {
+    if (this.confirmationSent()) return 'Check your email';
     return { login: 'Welcome back', register: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password', callback: 'Confirm your account' }[this.mode];
   }
   protected get description(): string {
+    if (this.confirmationSent()) return `We sent a confirmation link to ${this.email.trim()}. Open it to activate your account.`;
     return { login: 'Sign in to continue to your personal workspace.', register: 'Create an account to keep your focus data in sync.', forgot: 'We will send a recovery link if an account matches your email.', reset: 'Set a new password for your FocusOS account.', callback: '' }[this.mode];
   }
   protected get actionLabel(): string {
@@ -55,9 +60,19 @@ export class AuthPage {
 
   /** Creates a user and displays the email-confirmation instructions. */
   private async register(): Promise<void> {
-    if (this.password !== this.confirmation) throw new Error('Passwords do not match.');
     await this.auth.signUp(this.email.trim(), this.password);
-    this.message.set('Check your email to confirm your account, then sign in.');
+    this.password = '';
+    this.confirmationSent.set(true);
+  }
+
+  /** Resends a registration link without repeating the signup request. */
+  protected async resendConfirmation(): Promise<void> {
+    this.busy.set(true);
+    this.failure.set('');
+    this.message.set('');
+    try { await this.auth.resendConfirmation(this.email.trim()); this.message.set('A new confirmation link is on its way.'); }
+    catch (error) { this.failure.set(this.errorMessage(error)); }
+    finally { this.busy.set(false); }
   }
 
   /** Signs in and restores the previously requested route. */
@@ -74,12 +89,13 @@ export class AuthPage {
 
   /** Saves the new password from a valid recovery session. */
   private async resetPassword(): Promise<void> {
-    if (!this.auth.passwordRecovery() && !this.auth.user()) throw new Error('Open the password recovery link from your email first.');
+    if (!this.auth.passwordRecovery()) throw new Error('Open the password recovery link from your email first.');
     if (this.password !== this.confirmation) throw new Error('Passwords do not match.');
     await this.auth.updatePassword(this.password);
-    this.message.set('Password updated. You can now continue to FocusOS.');
-    this.auth.passwordRecovery.set(false);
-    await this.router.navigateByUrl('/dashboard');
+    this.password = '';
+    this.confirmation = '';
+    this.resetComplete.set(true);
+    this.message.set('Password updated. You can continue to your workspace.');
   }
 
   /** Returns a safe in-app destination from the login query string. */

@@ -36,7 +36,8 @@ export class AuthService {
 
   /** Updates reactive authentication state for one Supabase event. */
   private handleAuthChange(event: AuthChangeEvent, user: User | null): void {
-    this.passwordRecovery.set(event === 'PASSWORD_RECOVERY');
+    if (event === 'PASSWORD_RECOVERY') this.passwordRecovery.set(true);
+    if (event === 'SIGNED_OUT') this.passwordRecovery.set(false);
     this.user.set(user);
   }
 
@@ -46,6 +47,15 @@ export class AuthService {
     const { error } = await client.auth.signUp({
       email,
       password,
+      options: { emailRedirectTo: this.redirectUrl('auth/callback') },
+    });
+    if (error) throw error;
+  }
+
+  /** Resends the confirmation link for an email registration. */
+  async resendConfirmation(email: string): Promise<void> {
+    const { error } = await this.requireClient().auth.resend({
+      type: 'signup', email,
       options: { emailRedirectTo: this.redirectUrl('auth/callback') },
     });
     if (error) throw error;
@@ -66,10 +76,21 @@ export class AuthService {
     if (error) throw error;
   }
 
+  /** Starts a confirmed change to the signed-in user's email address. */
+  async requestEmailChange(email: string): Promise<void> {
+    const { data, error } = await this.requireClient().auth.updateUser(
+      { email }, { emailRedirectTo: this.redirectUrl('auth/callback') }
+    );
+    if (error) throw error;
+    if (data.user) this.user.set(data.user);
+  }
+
   /** Changes the password for a verified recovery session. */
   async updatePassword(password: string): Promise<void> {
+    if (!this.passwordRecovery()) throw new Error('Open the password link from your email first.');
     const { error } = await this.requireClient().auth.updateUser({ password });
     if (error) throw error;
+    this.passwordRecovery.set(false);
   }
 
   /** Signs out and clears the active Supabase session. */

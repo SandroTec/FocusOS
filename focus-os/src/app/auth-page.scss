@@ -8,9 +8,15 @@
 .auth-copy { margin: 9px 0 25px; color: #8d949e; font-size: 16px; line-height: 1.6; }
 .auth-copy code { color: #b9d7cf; font-size: 16px; }
 .auth-form { display: grid; gap: 15px; }
-.auth-form label { display: grid; gap: 7px; color: #aeb4bd; font-size: 16px; }
+.auth-form label,.auth-field { display: grid; gap: 7px; color: #aeb4bd; font-size: 16px; }
 .auth-form input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; outline: none; background: #0c0f13; color: #f3f4f7; font: inherit; }
 .auth-form input:focus { border-color: rgba(74,216,192,.6); }
+.auth-password-input { display:flex;align-items:center;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:#0c0f13; }
+.auth-password-input:focus-within { border-color:rgba(74,216,192,.6); }
+.auth-password-input input { min-width:0;border:0;background:transparent; }
+.auth-password-input input:focus { border:0; }
+.auth-password-input button { flex:none;border:0;background:transparent;color:#7fe4cf;padding:10px;cursor:pointer; }
+.auth-field small { color:#858d97; }
 .auth-form .primary-button { justify-content: center; margin-top: 4px; }
 .auth-form .primary-button:disabled { cursor: wait; opacity: .6; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; margin-top: 22px; color: #858d97; font-size: 16px; }
@@ -18,9 +24,13 @@
 .auth-links a:hover,.auth-link:hover { color: #b1f6e5; }
 .auth-message,.auth-error { padding: 11px 12px; border: 1px solid rgba(74,216,192,.18); border-radius: 8px; background: rgba(74,216,192,.06); color: #a4e8d9; font-size: 16px; line-height: 1.5; }
 .auth-error { border-color: rgba(242,118,146,.22); background: rgba(242,118,146,.06); color: #f29aaf; }
+.auth-message,.auth-error { margin-bottom:18px; }
+.confirmation-actions { display:flex;align-items:center;flex-wrap:wrap;gap:18px; }
 .auth-link { font-size: 16px; }
 @media (max-width: 480px) { .auth-card { padding: 25px 20px; } }
 @media (max-width: 760px) {
- .auth-card .eyebrow, .auth-copy, .auth-copy code, .auth-form label, .auth-links, .auth-message,.auth-error, .auth-link { font-size: 14px; } }
+ .auth-card .eyebrow, .auth-copy, .auth-copy code, .auth-form label, .auth-field, .auth-links, .auth-message,.auth-error, .auth-link { font-size: 14px; } }
+.auth-form input:focus,.auth-password-input:focus-within { border-color:var(--accent-primary,#4ad8c0); }
+.auth-links a:hover,.auth-link:hover { color:var(--accent-primary,#7fe4cf);filter:brightness(1.15); }
 
 
