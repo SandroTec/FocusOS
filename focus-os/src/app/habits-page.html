@@ -1,16 +1,17 @@
 <section class="page-layout">
-  <div class="page-intro"><p class="eyebrow">SMALL ACTIONS, COMPOUNDED</p><h2>Habit tracker</h2><p>Track daily routines and see your consistency over the week.</p></div>
-  <div class="summary-strip"><div><span>Active habits</span><strong>{{ activeHabits().length }}</strong></div><div><span>Check-ins this week</span><strong>{{ completionCount() }}</strong></div><div><span>Weekly completion</span><strong>{{ completionRate() }}%</strong></div></div>
-  <article class="panel habit-manager"><div class="panel-heading"><div><p class="eyebrow">YOUR ROUTINE</p><h3>This week</h3></div><span class="count-pill">{{ today }}</span></div>
+  <div class="page-intro"><p class="eyebrow">SMALL ACTIONS, COMPOUNDED</p></div>
+  <div class="summary-strip"><div><span>Active habits</span><strong>{{ activeHabits().length }}</strong></div><div><span>Check-ins in period</span><strong>{{ completionCount() }}</strong></div><div><span>Period completion</span><strong>{{ completionRate() }}%</strong></div></div>
+  <article class="panel habit-manager"><div class="panel-heading"><div><p class="eyebrow">YOUR ROUTINE</p><h3>{{ period.value().mode === 'week' ? 'Selected week' : 'Selected period' }}</h3></div><span class="count-pill">{{ period.label() }}</span></div>
     @if (activeHabits().length) {
-      <div class="habit-table"><div class="habit-table-head"><span>Habit</span>@for (day of week; track day.key) { <span [class.today-col]="day.key === today">{{ day.label }}<small>{{ day.day }}</small></span> }<span>Actions</span></div>
+      @if (period.value().mode === 'custom') { <div class="habit-period-list">@for (habit of activeHabits(); track habit.id) { <div><strong>{{ habit.name }}</strong><span>{{ habitCount(habit.id) }} of {{ period.days() }} days</span></div> }</div> }
+      @else { <div class="habit-table"><div class="habit-table-head"><span>Habit</span>@for (day of week(); track day.key) { <span [class.today-col]="day.key === today">{{ day.label }}<small>{{ day.day }}</small></span> }<span>Actions</span></div>
         @for (habit of activeHabits(); track habit.id) {
           <div class="habit-table-row"><div class="habit-label"><i [class]="habit.color"></i>@if (editingId === habit.id) { <input class="habit-edit-input" name="habitEditName" [(ngModel)]="editName" maxlength="48"> } @else { <strong>{{ habit.name }}</strong>@if (isSportsHabit(habit.id)) { <small class="field-hint">Auto tracked</small> } }</div>
-            @for (day of week; track day.key) { <button class="habit-check" [class.checked]="completed(habit.id, day.key)" [disabled]="day.future || isSportsHabit(habit.id)" [attr.aria-label]="habit.name + ' ' + day.label + ' ' + (completed(habit.id, day.key) ? 'complete' : 'incomplete')" (click)="store.toggleHabit(habit.id, day.key)">{{ completed(habit.id, day.key) ? '✓' : '' }}</button> }
+            @for (day of week(); track day.key) { <button class="habit-check" [class.checked]="completed(habit.id, day.key)" [disabled]="day.future || isSportsHabit(habit.id)" [attr.aria-label]="habit.name + ' ' + day.label + ' ' + (completed(habit.id, day.key) ? 'complete' : 'incomplete')" (click)="store.toggleHabit(habit.id, day.key)">{{ completed(habit.id, day.key) ? '✓' : '' }}</button> }
             <div class="habit-actions">@if (isSportsHabit(habit.id)) { <a class="row-button" routerLink="/sports">Log workout</a> } @else if (editingId === habit.id) { <select class="habit-edit-color" name="habitEditColor" [(ngModel)]="editColor">@for (option of palette; track option) { <option [value]="option">{{ option }}</option> }</select><button class="row-button" (click)="saveEdit(habit.id)">Save</button><button class="row-button" (click)="editingId = null">×</button> } @else { <button class="row-button" (click)="beginEdit(habit)">Edit</button><button class="row-button" (click)="store.archiveHabit(habit.id)">Archive</button> }</div>
           </div>
         }
-      </div>
+      </div> }
     } @else { <div class="empty-state"><p>No active habits yet. Add your first routine below.</p></div> }
   </article>
   <article class="panel form-panel"><div class="panel-heading"><div><p class="eyebrow">BUILD YOUR RHYTHM</p><h3>Add a habit</h3></div></div>

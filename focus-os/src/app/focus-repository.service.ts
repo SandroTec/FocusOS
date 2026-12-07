@@ -69,9 +69,15 @@ export class FocusRepository {
 
   /** Reads one RLS-protected user table. */
   private async read(table: TableName, userId: string): Promise<Row[]> {
-    const { data, error } = await this.db.from(table).select('*').eq('user_id', userId);
-    if (error) throw error;
-    return data ?? [];
+    const rows: Row[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await this.db.from(table).select('*').eq('user_id', userId)
+        .order('id').range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if ((data?.length ?? 0) < pageSize) return rows;
+    }
   }
 
   /** Reads the user's single persisted timer row. */

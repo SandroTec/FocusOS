@@ -3,12 +3,16 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FocusCategory, FocusSession, localDateKey } from './data.models';
 import { FocusStore } from './focus-store.service';
+import { PeriodSelection } from './period-selection.service';
 
 /** Provides timed and manually logged focus sessions. */
 @Component({ standalone: true, imports: [FormsModule, DatePipe], templateUrl: './focus-page.html' })
 export class FocusPage implements OnDestroy {
   protected readonly store = inject(FocusStore);
   protected readonly data = this.store.data;
+  protected readonly period = inject(PeriodSelection);
+  protected readonly visibleSessions = computed(() => this.data().sessions.filter(session =>
+    this.period.contains(localDateKey(new Date(session.startAt)))));
   protected readonly now = signal(Date.now());
   protected readonly elapsed = computed(() => {
     const timer = this.data().timer;

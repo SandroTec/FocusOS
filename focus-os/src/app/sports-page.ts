@@ -2,28 +2,26 @@ import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { FocusStore } from './focus-store.service';
-import { localDateKey, SportEntry, weekStart } from './data.models';
+import { localDateKey, SportEntry } from './data.models';
+import { PeriodSelection } from './period-selection.service';
 
 /** Records workouts and summarizes activity for the current week. */
 @Component({ standalone: true, imports: [FormsModule, DatePipe], templateUrl: './sports-page.html' })
 export class SportsPage {
   protected readonly store = inject(FocusStore);
   protected readonly data = this.store.data;
+  protected readonly period = inject(PeriodSelection);
   protected sport = '';
   protected duration = 45;
   protected date = localDateKey();
   protected intensity = 3;
   protected notes = '';
   protected editingId: string | null = null;
-  protected readonly thisWeek = weekStart();
-  /** Calculates this week's workout count and total minutes. */
+  protected readonly visibleEntries = computed(() => this.data().sports.filter(entry => this.period.contains(entry.date)));
+  protected readonly sportDays = computed(() => new Set(this.visibleEntries().map(entry => entry.date)).size);
+  /** Calculates workout count and total minutes in the selected span. */
   protected readonly weekStats = computed(() => {
-    const entries = this.data().sports.filter(entry => {
-      const date = new Date(entry.date + 'T12:00:00');
-      const end = new Date(this.thisWeek);
-      end.setDate(end.getDate() + 7);
-      return date >= this.thisWeek && date < end;
-    });
+    const entries = this.visibleEntries();
     return { count: entries.length, minutes: entries.reduce((sum, item) => sum + item.durationMinutes, 0) };
   });
   /** Validates and saves a new or edited workout. */

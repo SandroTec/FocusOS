@@ -1,5 +1,5 @@
 <section class="page-layout goals-page">
-  <div class="page-intro"><p class="eyebrow">INTENTION INTO ACTION</p><h2>Goals</h2><p>Set a target, see where you stand, and know what remains.</p></div>
+  <div class="page-intro"><p class="eyebrow">INTENTION INTO ACTION</p></div>
 
   @if (message) { <p class="goal-message" role="status">{{ message }}</p> }
   @if (store.error()) { <p class="goal-error" role="alert">{{ store.error() }}</p> }
@@ -29,16 +29,21 @@
     <section class="goal-list" aria-label="Active goals">
       @for (goal of activeGoals(); track goal.id) {
         <article class="panel goal-panel">
-          @if (current(goal); as progress) {
+          @if (selected.value().mode === 'custom') {
+            <div class="goal-panel-head"><div><p class="eyebrow">PERIODS IN SELECTED RANGE</p><h3>{{ goal.versions.at(-1)?.title }}</h3></div></div>
+            @for (entry of history(goal); track entry.range.start) { <div class="history-row"><span>{{ entry.range.label }}</span><strong>{{ valueLabel(entry.value, entry.version.metric) }} / {{ valueLabel(entry.version.targetValue, entry.version.metric) }}</strong><i [class.achieved]="entry.achieved">{{ entry.achieved ? 'Reached' : 'Not reached' }}</i></div> }
+            @empty { <p class="goal-panel-note">No defined goal periods in this range.</p> }
+          } @else if (current(goal); as progress) {
             <div class="goal-panel-head"><div><p class="eyebrow">{{ progress.version.domain }} · {{ progress.version.period === 'week' ? 'THIS WEEK' : 'THIS MONTH' }}</p><h3>{{ progress.version.title }}</h3></div><span class="goal-period">{{ progress.range.label }}</span></div>
             <div class="goal-progress-track" role="progressbar" [attr.aria-valuenow]="progress.percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="progress.version.title + ' progress'"><span [style.width.%]="progress.percent"></span></div>
             <div class="goal-progress-copy"><strong>{{ valueLabel(progress.value, progress.version.metric) }} <small>of {{ valueLabel(progress.version.targetValue, progress.version.metric) }}</small></strong><span [class.complete]="progress.achieved">{{ progress.achieved ? 'Target reached' : valueLabel(progress.remaining, progress.version.metric) + ' to go' }}</span></div>
           } @else { <div class="goal-panel-head"><div><p class="eyebrow">UPCOMING</p><h3>{{ goal.versions.at(-1)?.title }}</h3></div></div><p class="goal-panel-note">This goal starts in its first defined period.</p> }
-          <div class="goal-actions"><button class="row-button" (click)="edit(goal)">Edit</button><button class="row-button" (click)="togglePause(goal)">Pause</button><button class="row-button danger" (click)="store.setStatus(goal.id, 'archived')">Archive</button></div>
-          <details class="goal-history"><summary>Past periods</summary>
+          @if (goal.status === 'active') { <div class="goal-actions"><button class="row-button" (click)="edit(goal)">Edit</button><button class="row-button" (click)="togglePause(goal)">Pause</button><button class="row-button danger" (click)="store.setStatus(goal.id, 'archived')">Archive</button></div> }
+          @else { <p class="goal-panel-note">Current status: {{ goal.status }}</p> }
+          @if (selected.value().mode === 'week') { <details class="goal-history"><summary>Past periods</summary>
             @for (entry of history(goal); track entry.range.start) { <div class="history-row"><span>{{ entry.range.label }}</span><strong>{{ valueLabel(entry.value, entry.version.metric) }} / {{ valueLabel(entry.version.targetValue, entry.version.metric) }}</strong><i [class.achieved]="entry.achieved">{{ entry.achieved ? 'Reached' : 'In progress' }}</i></div> }
             @empty { <p class="goal-panel-note">No earlier defined periods yet.</p> }
-          </details>
+          </details> }
         </article>
       }
     </section>

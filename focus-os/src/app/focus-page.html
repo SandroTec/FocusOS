@@ -1,5 +1,5 @@
 <section class="page-layout">
-  <div class="page-intro"><p class="eyebrow">STAY IN THE ZONE</p><h2>Focus tracker</h2><p>Start a session or capture time you have already spent.</p></div>
+  <div class="page-intro"><p class="eyebrow">STAY IN THE ZONE</p></div>
   <div class="tracker-grid">
     <article class="panel timer-card">
       <div class="timer-tabs" role="tablist" aria-label="Focus session steps">
@@ -49,8 +49,8 @@
     </article>
   </div>
 
-  <article class="panel session-list"><div class="panel-heading"><div><p class="eyebrow">YOUR HISTORY</p><h3>Recent sessions</h3></div><span class="count-pill">{{ data().sessions.length }} total</span></div>
-    @if (data().sessions.length) { @for (session of data().sessions; track session.id) { <div class="session-row"><div class="session-mark"></div><div class="session-info"><strong>{{ session.title }}</strong><span>{{ session.category === 'Project' ? 'Project work' : session.category }} · {{ session.startAt | date:'EEE, d MMM' }}@if (hasRecordedTime(session.startAt)) { · {{ session.startAt | date:'HH:mm' }} }@if (session.projectId) { · {{ projectName(session.projectId) }} }</span></div><b class="session-duration">{{ durationLabel(session.durationMinutes, session.durationSeconds) }}</b>@if (session.rating) { <span class="rating">★ {{ session.rating }}</span> } @else { <span class="unrated">Bewertung offen</span> }@if (session.rating) { <button class="row-button" (click)="edit(session)">Edit</button> }<button class="row-button danger" (click)="store.deleteSession(session.id)">Delete</button></div> } }
+  <article class="panel session-list"><div class="panel-heading"><div><p class="eyebrow">YOUR HISTORY</p><h3>Sessions in period</h3></div><span class="count-pill">{{ visibleSessions().length }} shown · {{ data().sessions.length }} total</span></div>
+    @if (visibleSessions().length) { @for (session of visibleSessions(); track session.id) { <div class="session-row"><div class="session-mark"></div><div class="session-info"><strong>{{ session.title }}</strong><span>{{ session.category === 'Project' ? 'Project work' : session.category }} · {{ session.startAt | date:'EEE, d MMM' }}@if (hasRecordedTime(session.startAt)) { · {{ session.startAt | date:'HH:mm' }} }@if (session.projectId) { · {{ projectName(session.projectId) }} }</span></div><b class="session-duration">{{ durationLabel(session.durationMinutes, session.durationSeconds) }}</b>@if (session.rating) { <span class="rating">★ {{ session.rating }}</span> } @else { <span class="unrated">Bewertung offen</span> }@if (session.rating) { <button class="row-button" (click)="edit(session)">Edit</button> }<button class="row-button danger" (click)="store.deleteSession(session.id)">Delete</button></div> } }
     @else { <div class="empty-state"><p>No sessions yet. Your timer and manual entries will appear here.</p></div> }
   </article>
 </section>

@@ -11,14 +11,22 @@ export class GoalsRepository {
 
   /** Loads goal identities and their effective-dated definitions. */
   async load(userId: string): Promise<GoalDefinition[]> {
-    const client = this.requireClient();
     const [goals, versions] = await Promise.all([
-      client.from('goals').select('id,status,created_at').eq('user_id', userId),
-      client.from('goal_versions').select('*').eq('user_id', userId).order('revision'),
+      this.readAll('goals', userId), this.readAll('goal_versions', userId),
     ]);
-    if (goals.error) throw goals.error;
-    if (versions.error) throw versions.error;
-    return this.mapGoals(goals.data ?? [], versions.data ?? []);
+    return this.mapGoals(goals, versions);
+  }
+
+  /** Loads all rows beyond the API's per-request row limit. */
+  private async readAll(table: 'goals' | 'goal_versions', userId: string): Promise<Row[]> {
+    const rows: Row[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await this.requireClient().from(table).select('*').eq('user_id', userId)
+        .order('id').range(offset, offset + 499);
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if ((data?.length ?? 0) < 500) return rows;
+    }
   }
 
   /** Creates a goal and its first definition in one database transaction. */
@@ -57,7 +65,8 @@ export class GoalsRepository {
       list.push(this.toModel(row));
       versions.set(row['goal_id'], list);
     }
-    return goalRows.map(row => ({ id: row['id'], status: row['status'], createdAt: row['created_at'], versions: versions.get(row['id']) ?? [] }));
+    return goalRows.map(row => ({ id: row['id'], status: row['status'], createdAt: row['created_at'],
+      versions: (versions.get(row['id']) ?? []).sort((a, b) => a.revision - b.revision) }));
   }
 
   /** Converts a database definition row into an application model. */

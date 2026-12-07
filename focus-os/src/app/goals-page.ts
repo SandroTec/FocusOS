@@ -6,16 +6,19 @@ import { evaluateGoal, goalValueLabel, periodRange, periodRangeFromDate, previou
 import { GoalDefinition, GoalDomain, GoalEvaluation, GoalFilters, GoalInput, GoalMetric, GoalPeriod } from './goal.models';
 import { FocusStore } from './focus-store.service';
 import { GoalsStore } from './goals-store.service';
+import { PeriodSelection } from './period-selection.service';
 
 /** Defines personal goals and evaluates them from existing activity records. */
 @Component({ standalone: true, imports: [FormsModule, RouterLink], templateUrl: './goals-page.html', styleUrl: './goals-page.scss' })
 export class GoalsPage {
   protected readonly activity = inject(FocusStore).data;
   protected readonly store = inject(GoalsStore);
+  protected readonly selected = inject(PeriodSelection);
   protected readonly timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   protected readonly habits = computed(() => this.activity().habits.filter(habit => !habit.archived));
-  protected readonly activeGoals = computed(() => this.store.goals().filter(goal => goal.status === 'active'));
-  protected readonly otherGoals = computed(() => this.store.goals().filter(goal => goal.status !== 'active'));
+  protected readonly activeGoals = computed(() => this.store.goals().filter(goal => goal.status === 'active'
+    || (!this.selected.isCurrent() && goal.versions.some(version => version.effectiveFrom < this.selected.value().endExclusive))));
+  protected readonly otherGoals = computed(() => this.store.goals().filter(goal => !this.activeGoals().includes(goal)));
   protected readonly categories: FocusCategory[] = ['Project', 'Learning', 'Other'];
   protected title = '';
   protected domain: GoalDomain = 'focus';
@@ -89,7 +92,7 @@ export class GoalsPage {
   protected current(goal: GoalDefinition): GoalEvaluation | null {
     const latest = goal.versions.at(-1);
     if (!latest) return null;
-    const range = periodRange(latest.period, new Date(), latest.timeZone);
+    const range = periodRangeFromDate(latest.period, this.selected.value().start);
     const version = versionForPeriod(goal, range);
     return version ? evaluateGoal(version, this.activities(), range) : null;
   }
@@ -98,12 +101,18 @@ export class GoalsPage {
   protected history(goal: GoalDefinition): GoalEvaluation[] {
     const latest = goal.versions.at(-1);
     if (!latest) return [];
-    let range = previousPeriod(latest.period, periodRange(latest.period, new Date(), latest.timeZone));
+    let range = this.selected.value().mode === 'custom'
+      ? periodRangeFromDate(latest.period, this.selected.value().start)
+      : previousPeriod(latest.period, periodRangeFromDate(latest.period, this.selected.value().start));
     const entries: GoalEvaluation[] = [];
-    for (let index = 0; index < 6; index += 1) {
+    const limit = this.selected.value().mode === 'custom' ? 500 : 6;
+    for (let index = 0; index < limit && (this.selected.value().mode === 'week'
+      || range.start < this.selected.value().endExclusive); index += 1) {
       const version = versionForPeriod(goal, range);
       if (version) entries.push(evaluateGoal(version, this.activities(), range));
-      range = previousPeriod(latest.period, range);
+      range = this.selected.value().mode === 'custom'
+        ? periodRangeFromDate(latest.period, range.endExclusive)
+        : previousPeriod(latest.period, range);
     }
     return entries;
   }

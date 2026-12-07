@@ -1,13 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FocusStore } from './focus-store.service';
-import { Project, ProjectStatus } from './data.models';
+import { localDateKey, Project, ProjectStatus } from './data.models';
+import { PeriodSelection } from './period-selection.service';
 
 /** Manages project details, status, and linked focus time. */
 @Component({ standalone: true, imports: [FormsModule], templateUrl: './projects-page.html' })
 export class ProjectsPage {
   protected readonly store = inject(FocusStore);
   protected readonly data = this.store.data;
+  protected readonly period = inject(PeriodSelection);
   protected readonly palette = [
     { name: 'Mint', value: '#4ad8c0' },
     { name: 'Sky blue', value: '#5bb8ed' },
@@ -33,6 +35,12 @@ export class ProjectsPage {
   protected totalMinutes(projectId: string): number {
     const linked = this.data().sessions.filter(session => session.projectId === projectId);
     return linked.reduce((sum, item) => sum + item.durationMinutes, 0);
+  }
+  /** Returns linked minutes whose session date falls in the selected span. */
+  protected periodMinutes(projectId: string): number {
+    return this.data().sessions.filter(session => session.projectId === projectId
+      && this.period.contains(localDateKey(new Date(session.startAt))))
+      .reduce((sum, item) => sum + item.durationMinutes, 0);
   }
   /** Counts focus sessions linked to the given project. */
   protected sessionCount(projectId: string): number {
