@@ -35,6 +35,7 @@
           },
           "configurations": {
             "production": {
+              "baseHref": "/focus-os/",
               "budgets": [
                 {
                   "type": "initial",
