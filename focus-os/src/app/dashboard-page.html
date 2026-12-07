@@ -1,25 +1,36 @@
 <section class="dashboard-grid" aria-label="FocusOS dashboard">
   <article class="panel focus-panel">
-    <div class="panel-heading"><div><p class="eyebrow">YOUR PERFORMANCE</p><h2>Focus <small class="performance-period">· {{ performancePeriod() === 'daily' ? 'Daily' : 'Weekly' }}</small></h2></div><div class="focus-actions"><a class="subtle-link" routerLink="/focus">Open tracker ↗</a><button class="performance-toggle" type="button" (click)="togglePerformancePeriod()">{{ performancePeriod() === 'daily' ? 'Show weekly' : 'Show daily' }}</button></div></div>
+    <div class="panel-heading"><div><p class="eyebrow">YOUR PERFORMANCE</p><h2>Focus <small class="performance-period">· {{ performancePeriod() === 'daily' ? 'Daily' : period.value().mode === 'week' ? 'Weekly' : 'Period' }}</small></h2></div><div class="focus-actions"><a class="subtle-link" routerLink="/focus">Open tracker ↗</a><button class="performance-toggle" type="button" (click)="togglePerformancePeriod()">{{ performancePeriod() === 'daily' ? 'Show period' : 'Show daily' }}</button></div></div>
+    @if (performancePeriod() === 'daily') { <label class="dashboard-day-choice">Day <input type="date" [value]="displayDay()" [min]="period.value().start" [max]="period.endInclusive()" (change)="selectedDay.set($any($event.target).value)"></label> }
     <div class="focus-content">
-      <div class="category-ring" [style.background]="categoryChart()" role="img" [attr.aria-label]="(performancePeriod() === 'daily' ? 'Daily' : 'Weekly') + ' activity areas: Project work ' + hours(focusBreakdown().projectMinutes) + ', Learning ' + hours(focusBreakdown().learning) + ', Other ' + hours(focusBreakdown().otherMinutes)"><div class="ring-inner"><strong>{{ hours(focusBreakdown().totalMinutes) }}</strong><small>{{ performancePeriod() === 'daily' ? 'TODAY' : 'THIS WEEK' }}</small></div></div>
+      @if (appearance.current().chart === 'donut') {
+        <div class="category-ring" [style.background]="categoryChart()" role="img" [attr.aria-label]="(performancePeriod() === 'daily' ? 'Daily' : 'Period') + ' activity areas: Project work ' + hours(focusBreakdown().projectMinutes) + ', Learning ' + hours(focusBreakdown().learning) + ', Other ' + hours(focusBreakdown().otherMinutes)"><div class="ring-inner"><strong>{{ hours(focusBreakdown().totalMinutes) }}</strong><small>{{ performancePeriod() === 'daily' ? 'SELECTED DAY' : 'SELECTED PERIOD' }}</small></div></div>
+      } @else {
+        <div class="category-bars" role="img" [attr.aria-label]="'Project work ' + hours(focusBreakdown().projectMinutes) + ', Learning ' + hours(focusBreakdown().learning) + ', Other ' + hours(focusBreakdown().otherMinutes)">
+          <strong>{{ hours(focusBreakdown().totalMinutes) }}</strong><small>{{ performancePeriod() === 'daily' ? 'SELECTED DAY' : 'SELECTED PERIOD' }}</small>
+          <div class="category-bar"><i class="project" [style.width.%]="focusBreakdown().totalMinutes ? 100 * focusBreakdown().projectMinutes / focusBreakdown().totalMinutes : 0"></i></div>
+          <div class="category-bar"><i class="learning" [style.width.%]="focusBreakdown().totalMinutes ? 100 * focusBreakdown().learning / focusBreakdown().totalMinutes : 0"></i></div>
+          <div class="category-bar"><i class="other" [style.width.%]="focusBreakdown().totalMinutes ? 100 * focusBreakdown().otherMinutes / focusBreakdown().totalMinutes : 0"></i></div>
+        </div>
+      }
       <div class="category-stats"><div><span><i class="legend-dot violet"></i> Project work</span><strong>{{ hours(focusBreakdown().projectMinutes) }}</strong></div><div><span><i class="legend-dot cyan"></i> Learning</span><strong>{{ hours(focusBreakdown().learning) }}</strong></div><div><span><i class="legend-dot slate"></i> Other</span><strong>{{ hours(focusBreakdown().otherMinutes) }}</strong></div></div>
     </div><div class="panel-glow"></div>
   </article>
 
   <article class="panel habit-panel"><div class="panel-heading"><div><p class="eyebrow">CONSISTENCY, DAILY</p><h2>Habit grid</h2></div><a class="subtle-link" routerLink="/habits">Manage ↗</a></div>
-    @if (activeHabits().length) {
+    @if (period.value().mode === 'custom') { <div class="habit-period-summary"><strong>{{ metrics().habitRate }}%</strong><span>habit completion across {{ period.days() }} days</span></div> }
+    @else if (activeHabits().length) {
       <div class="habit-grid"><span></span>@for (day of days; track day) { <span class="day-label">{{ day }}</span> } @for (habit of activeHabits(); track habit.id) { <span class="habit-name">{{ habit.name }}</span>@for (day of days; track $index) { <span class="habit-cell" [class]="isComplete(habit.id, $index) ? 'habit-cell ' + habit.color : 'habit-cell'"></span> } }</div>
-      <div class="habit-legend"><span><i class="legend-dot mint"></i> {{ metrics().habitRate }}% this week</span><span><a routerLink="/habits">Check in today →</a></span></div>
+      <div class="habit-legend"><span><i class="legend-dot mint"></i> {{ metrics().habitRate }}% selected week</span><span><a routerLink="/habits">View habits →</a></span></div>
     } @else { <div class="empty-state"><p>No habits yet. Add a few daily habits to start building a rhythm.</p><a class="action-link" routerLink="/habits">Create your first habit</a></div> }
   </article>
 
-  <article class="panel biometrics-panel"><div class="panel-heading chart-heading"><div><p class="eyebrow">THIS WEEK</p><h2>Focus time</h2></div><a class="subtle-link" routerLink="/focus">View sessions ↗</a></div>
+  <article class="panel biometrics-panel"><div class="panel-heading chart-heading"><div><p class="eyebrow">SELECTED PERIOD</p><h2>Focus time</h2></div><a class="subtle-link" routerLink="/focus">View sessions ↗</a></div>
     <div class="chart-meta"><span><i class="legend-dot cyan"></i> Focus <strong>{{ hours(metrics().weeklyMinutes) }}</strong></span><span class="chart-trend">{{ weekComparison() }}</span></div>
-    <div class="focus-bars">@for (day of days; track day; let index = $index) { <div class="focus-bar"><span>{{ hours(metrics().daily[index]) }}</span><i [style.height]="height(metrics().daily[index])"></i><small>{{ day }}</small></div> }</div>
+    <div class="focus-bars" [style.grid-template-columns]="'repeat(' + chart().length + ', minmax(0, 1fr))'">@for (bar of chart(); track $index) { <div class="focus-bar"><span>{{ hours(bar.minutes) }}</span><i [style.height]="height(bar.minutes)"></i><small>{{ bar.label }}</small></div> }</div>
   </article>
 
-  <article class="panel weekly-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR WEEK AT A GLANCE</p><h2>Activity</h2></div><span class="trend-pill">{{ metrics().sportCount }} workouts</span></div>
+  <article class="panel weekly-panel"><div class="panel-heading"><div><p class="eyebrow">SELECTED PERIOD</p><h2>Activity</h2></div><span class="trend-pill">{{ metrics().sportCount }} workouts</span></div>
     <div class="activity-stats"><div><span class="legend-dot cyan"></span><strong>{{ hours(metrics().learning) }}</strong><small>Learning</small></div><div><span class="legend-dot violet"></span><strong>{{ hours(metrics().projectMinutes) }}</strong><small>Projects</small></div><div><span class="legend-dot orange"></span><strong>{{ metrics().habitRate }}%</strong><small>Habit completion</small></div></div>
     <p class="insight-note"><b>✦ A small insight</b>{{ insight() }}</p>
   </article>

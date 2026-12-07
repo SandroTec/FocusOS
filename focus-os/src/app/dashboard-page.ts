@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AppData, FocusSession, localDateKey, SPORTS_HABIT_ID, weekStart } from './data.models';
+import { AppData, FocusSession, localDateKey, SPORTS_HABIT_ID } from './data.models';
 import { FocusStore } from './focus-store.service';
-import { evaluateGoal, goalValueLabel, periodRange, versionForPeriod } from './goal-evaluator';
-import { GoalDefinition, GoalEvaluation, GoalMetric, GoalPeriod } from './goal.models';
+import { evaluateGoal, goalValueLabel, periodRangeFromDate, shiftDate, versionForPeriod } from './goal-evaluator';
+import { GoalDefinition, GoalEvaluation, GoalMetric, GoalPeriod, GoalPeriodRange } from './goal.models';
 import { GoalsStore } from './goals-store.service';
+import { PeriodSelection, SelectedPeriod } from './period-selection.service';
+import { AppearanceService } from './appearance.service';
 
 interface DashboardMetrics {
   sessions: FocusSession[];
@@ -57,7 +59,7 @@ function sportsInRange(data: AppData, start: Date, end: Date): number {
 }
 
 /** Calculates the completion percentage for active habits this week. */
-function habitCompletionRate(data: AppData, start: Date, end: Date): number {
+function habitCompletionRate(data: AppData, start: Date, end: Date, days: number): number {
   const habits = data.habits.filter(habit => !habit.archived);
   if (!habits.length) return 0;
   const ids = new Set(habits.filter(habit => habit.id !== SPORTS_HABIT_ID).map(habit => habit.id));
@@ -71,30 +73,34 @@ function habitCompletionRate(data: AppData, start: Date, end: Date): number {
       return date >= start.getTime() && date < end.getTime();
     }).map(entry => entry.date)).size
     : 0;
-  return Math.round(Math.min(100, (completions + sportDays) / (habits.length * 7) * 100));
+  return Math.round(Math.min(100, (completions + sportDays) / (habits.length * days) * 100));
 }
 
 /** Calculates daily focus totals for a seven-day period. */
-function dailyMinutes(sessions: FocusSession[], start: Date): number[] {
-  return Array.from({ length: 7 }, (_, index) => {
+function dailyMinutes(sessions: FocusSession[], start: Date, count: number): number[] {
+  const totals = new Map<string, number>();
+  for (const session of sessions) {
+    const key = localDateKey(new Date(session.startAt));
+    totals.set(key, (totals.get(key) ?? 0) + session.durationMinutes);
+  }
+  return Array.from({ length: count }, (_, index) => {
     const date = new Date(start);
     date.setDate(date.getDate() + index);
-    const key = localDateKey(date);
-    return totalMinutes(sessions.filter(session => localDateKey(new Date(session.startAt)) === key));
+    return totals.get(localDateKey(date)) ?? 0;
   });
 }
 
 /** Builds the dashboard metrics for the current and previous weeks. */
-function buildMetrics(data: AppData, start: Date): DashboardMetrics {
-  const end = new Date(start);
-  end.setDate(end.getDate() + 7);
-  const previousStart = new Date(start);
-  previousStart.setDate(previousStart.getDate() - 7);
-  return summarizeMetrics(data, start, end, previousStart);
+function buildMetrics(data: AppData, period: SelectedPeriod): DashboardMetrics {
+  const start = new Date(`${period.start}T00:00:00`);
+  const end = new Date(`${period.endExclusive}T00:00:00`);
+  const days = Math.round((Date.parse(period.endExclusive) - Date.parse(period.start)) / 86_400_000);
+  const previousStart = new Date(`${shiftDate(period.start, -days)}T00:00:00`);
+  return summarizeMetrics(data, start, end, previousStart, days);
 }
 
 /** Collects the calculated values used by dashboard cards and charts. */
-function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: Date): DashboardMetrics {
+function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: Date, days: number): DashboardMetrics {
   const sessions = sessionsInRange(data.sessions, start, end);
   const previous = totalMinutes(sessionsInRange(data.sessions, previousStart, start));
   return {
@@ -105,8 +111,8 @@ function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: 
     weeklyMinutes: totalMinutes(sessions),
     previous,
     sportCount: sportsInRange(data, start, end),
-    habitRate: habitCompletionRate(data, start, end),
-    daily: dailyMinutes(sessions, start),
+    habitRate: habitCompletionRate(data, start, end, days),
+    daily: dailyMinutes(sessions, start, days),
   };
 }
 
@@ -115,16 +121,21 @@ function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: 
 export class DashboardPage {
   private readonly store = inject(FocusStore);
   private readonly goalStore = inject(GoalsStore);
+  protected readonly period = inject(PeriodSelection);
+  protected readonly appearance = inject(AppearanceService);
   protected readonly data = this.store.data;
   protected readonly today = new Date();
   protected readonly dateLabel = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(this.today);
   protected readonly days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  protected readonly activeHabits = computed(() => this.data().habits.filter(item => !item.archived));
-  protected readonly startOfWeek = weekStart(this.today);
-  protected readonly metrics = computed(() => buildMetrics(this.data(), this.startOfWeek));
+  protected readonly activeHabits = computed(() => this.data().habits.filter(item => !item.archived
+    && item.createdAt < this.period.value().endExclusive));
+  protected readonly metrics = computed(() => buildMetrics(this.data(), this.period.value()));
   protected readonly performancePeriod = signal<'daily' | 'weekly'>('weekly');
+  protected readonly selectedDay = signal(localDateKey());
+  protected readonly displayDay = computed(() => this.period.contains(this.selectedDay()) ? this.selectedDay() : this.period.value().start);
+  protected readonly chart = computed(() => this.chartValues());
   protected readonly focusBreakdown = computed(() => this.currentFocusBreakdown());
   protected readonly goalProgress = computed(() => this.currentGoalProgress());
   protected readonly insight = computed(() => this.buildInsight());
@@ -132,7 +143,7 @@ export class DashboardPage {
   /** Selects today's or this week's saved focus sessions for the donut. */
   private currentFocusBreakdown(): FocusBreakdown {
     const sessions = this.performancePeriod() === 'daily'
-      ? this.metrics().sessions.filter(item => localDateKey(new Date(item.startAt)) === localDateKey(this.today))
+      ? this.metrics().sessions.filter(item => localDateKey(new Date(item.startAt)) === this.displayDay())
       : this.metrics().sessions;
     return {
       projectMinutes: totalMinutes(sessions.filter(item => item.category === 'Project')),
@@ -150,17 +161,29 @@ export class DashboardPage {
   /** Evaluates each active goal for its current calendar period. */
   private currentGoalProgress(): DashboardGoalProgress[] {
     return this.goalStore.goals().filter(goal => goal.status === 'active')
-      .map(goal => this.evaluateCurrentGoal(goal)).filter((goal): goal is DashboardGoalProgress => goal !== null);
+      .flatMap(goal => this.goalRanges(goal).map(range => this.evaluateGoalRange(goal, range)))
+      .filter((goal): goal is DashboardGoalProgress => goal !== null);
   }
 
-  /** Calculates one active goal from the dashboard's saved activity records. */
-  private evaluateCurrentGoal(goal: GoalDefinition): DashboardGoalProgress | null {
+  /** Lists calendar periods intersecting the selected date span. */
+  private goalRanges(goal: GoalDefinition): GoalPeriodRange[] {
     const version = goal.versions.at(-1);
-    if (!version) return null;
-    const range = periodRange(version.period, this.today, version.timeZone);
+    if (!version) return [];
+    const ranges: GoalPeriodRange[] = [];
+    let range = periodRangeFromDate(version.period, this.period.value().start);
+    while (range.start < this.period.value().endExclusive && ranges.length < 500) {
+      ranges.push(range);
+      if (this.period.value().mode === 'week') break;
+      range = periodRangeFromDate(version.period, range.endExclusive);
+    }
+    return ranges;
+  }
+
+  /** Calculates one goal from the saved activities and historical definition. */
+  private evaluateGoalRange(goal: GoalDefinition, range: GoalPeriodRange): DashboardGoalProgress | null {
     const current = versionForPeriod(goal, range);
     if (!current) return null;
-    return { id: goal.id, title: current.title, domain: current.domain, period: current.period,
+    return { id: `${goal.id}-${range.start}`, title: current.title, domain: current.domain, period: current.period,
       evaluation: evaluateGoal(current, this.activities(), range) };
   }
 
@@ -183,7 +206,8 @@ export class DashboardPage {
 
   /** Describes the most focused day in the current week. */
   private bestDayInsight(bestDay: number): string {
-    return `${this.days[bestDay]} is your most focused day so far this week.`;
+    const date = shiftDate(this.period.value().start, bestDay);
+    return `${date} was the most focused day in this period.`;
   }
 
   /** Formats a duration in minutes as hours and minutes. */
@@ -200,20 +224,31 @@ export class DashboardPage {
     if (!total) return 'conic-gradient(#2b3036 0deg 360deg)';
     const projectEnd = value.projectMinutes / total * 360;
     const learningEnd = projectEnd + value.learning / total * 360;
-    return `conic-gradient(from -90deg, #9b83ff 0deg ${projectEnd}deg, #43cae8 ${projectEnd}deg ${learningEnd}deg, #64717c ${learningEnd}deg 360deg)`;
+    return `conic-gradient(from -90deg, var(--chart-project, #9b83ff) 0deg ${projectEnd}deg, var(--chart-learning, #43cae8) ${projectEnd}deg ${learningEnd}deg, var(--chart-other, #64717c) ${learningEnd}deg 360deg)`;
   }
 
   /** Converts focus minutes into a bounded chart-bar height. */
   protected height(minutes: number): string {
-    const maximum = Math.max(1, ...this.metrics().daily);
+    const maximum = Math.max(1, ...this.chart().map(item => item.minutes));
     return `${Math.max(4, Math.min(100, minutes / maximum * 100))}%`;
+  }
+
+  /** Groups long custom spans into weekly bars. */
+  private chartValues(): { label: string; minutes: number }[] {
+    const values = this.metrics().daily;
+    const span = this.period.value().mode === 'custom' && values.length > 14 ? Math.ceil(values.length / 12) : 1;
+    const count = Math.ceil(values.length / span);
+    return Array.from({ length: count }, (_, index) => ({
+      label: span === 1 ? (this.period.value().mode === 'week' ? this.days[index]
+        : shiftDate(this.period.value().start, index).slice(5))
+        : shiftDate(this.period.value().start, index * span).slice(5),
+      minutes: values.slice(index * span, (index + 1) * span).reduce((sum, value) => sum + value, 0),
+    }));
   }
 
   /** Returns the local date key for a chart day. */
   protected dateForDay(index: number): string {
-    const date = new Date(this.startOfWeek);
-    date.setDate(date.getDate() + index);
-    return localDateKey(date);
+    return shiftDate(this.period.value().start, index);
   }
 
   /** Checks whether a habit was completed on a chart day. */
@@ -228,6 +263,6 @@ export class DashboardPage {
     const value = this.metrics();
     if (!value.previous) return 'Start a weekly trend';
     const change = Math.round((value.weeklyMinutes - value.previous) / value.previous * 100);
-    return `${change > 0 ? '+' : ''}${change}% vs prior week`;
+    return `${change > 0 ? '+' : ''}${change}% vs prior period`;
   }
 }

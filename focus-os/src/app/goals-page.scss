@@ -44,5 +44,11 @@
 @media (max-width: 520px) { .goal-form { grid-template-columns: 1fr; }.goal-form-note,.goal-form .button-row { grid-column: auto; }.goal-form-panel,.goal-panel { padding-inline: 16px; }.goal-progress-copy { align-items: flex-start; flex-direction: column; }.goal-progress-copy>span { text-align: left; }.goal-panel-head { flex-direction: column; }.goal-period { margin-top: -5px; } }
 @media (max-width: 760px) {
  .goal-message,.goal-error, .goal-form label, .goal-form label small,.optional-label,.goal-form-note, .goal-period, .goal-progress-copy strong, .goal-progress-copy strong small, .goal-progress-copy>span, .goal-history, .history-row strong, .history-row i, .goal-panel-note, .goal-empty, .goal-empty a, .other-goals, .other-goal-row span { font-size: 14px; } }
+:host-context([data-theme='light']) .goal-form input,:host-context([data-theme='light']) .goal-form select { background:#f5f8f8;color:#1c3035;border-color:var(--line); }
+:host-context([data-theme='light']) .goal-form label { color:#52666b; }
+:host-context([data-theme='light']) .history-row strong,:host-context([data-theme='light']) .other-goal-row strong { color:#1c3035; }
+.goal-progress-track span { background:linear-gradient(90deg,var(--accent-primary,#43d6c0),var(--accent-secondary,#6bdfab)); }
+.goal-form input:focus,.goal-form select:focus { border-color:var(--accent-primary,#4bdcbe); }
+.goal-empty a { color:var(--accent-primary,#67ddbd); }.goal-empty a:hover { color:color-mix(in srgb,var(--accent-primary) 70%,var(--accent-secondary));filter:brightness(1.15); }
 
 

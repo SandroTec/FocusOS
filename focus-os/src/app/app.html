@@ -1,6 +1,6 @@
 @if (!auth.ready() || (auth.user() && store.loading())) {
   <main class="app-loading"><span class="pulse-dot"></span> Loading your FocusOS workspace…</main>
-} @else if (!auth.user()) {
+} @else if (!auth.user() || isStandaloneAuthRoute) {
   <router-outlet />
 } @else {
   <div class="app-shell">
@@ -13,15 +13,55 @@
         <a class="nav-item" routerLink="/projects" routerLinkActive="active" aria-label="Projects" title="Projects"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"/><path d="M3 11h18"/></svg><span>Projects</span></a>
         <a class="nav-item" routerLink="/habits" routerLinkActive="active" aria-label="Habits" title="Habits"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 9M4 15l2.5 2a7 7 0 0 0 12-2"/></svg><span>Habits</span></a>
         <a class="nav-item" routerLink="/goals" routerLinkActive="active" aria-label="Goals" title="Goals"><svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4m9-9h-4M7 12H3m15.36-6.36-2.83 2.83m-7.06 7.06-2.83 2.83m12.72 0-2.83-2.83m-7.06-7.06-2.83-2.83"/><circle cx="12" cy="12" r="5"/></svg><span>Goals</span></a>
+        <a class="nav-item" routerLink="/account" routerLinkActive="active" aria-label="Account" title="Account"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.87 2.87-.06-.06A1.7 1.7 0 0 0 15 19.4l-.1.03V21H9.1v-1.57L9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.87-2.87.06-.06A1.7 1.7 0 0 0 4.6 15l-.03-.1H3V9.1h1.57L4.6 9a1.7 1.7 0 0 0-.34-1.87L4.2 7.07 7.07 4.2l.06.06A1.7 1.7 0 0 0 9 4.6l.1-.03V3h5.8v1.57L15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06 2.87 2.87-.06.06A1.7 1.7 0 0 0 19.4 9l.03.1H21v5.8h-1.57z"/></svg><span>Account</span></a>
       </nav>
-      <div class="sidebar-bottom"><span>PERSONAL WORKSPACE</span><i class="avatar">{{ userInitial }}</i><button class="signout-button" (click)="signOut()">Sign out</button></div>
+      <div class="sidebar-bottom"><span>PERSONAL WORKSPACE</span><a class="avatar" routerLink="/account" aria-label="Account settings">{{ userInitial }}</a><button class="signout-button" (click)="signOut()">Sign out</button></div>
     </aside>
     <main class="main-content">
       <header class="topbar">
         <div><p class="eyebrow">YOUR PERSONAL ANALYTICS</p><h1>{{ pageTitle }}</h1></div>
         <div class="topbar-actions">@if (store.data().timer.status !== 'idle') { <a class="timer-chip" routerLink="/focus"><i></i>{{ timerLabel() }}<span>{{ store.data().timer.status === 'running' ? 'Running' : 'Paused' }}</span></a> }</div>
       </header>
-      <div class="page-date">{{ dateLabel }}</div>
+      @if (!isAccountPage) {
+        <div class="page-date">{{ dateLabel }}</div>
+        <div class="period-toolbar" aria-label="History period">
+        <button type="button" (click)="period.moveWeek(-1)" aria-label="Previous week">‹</button>
+        <strong>{{ period.label() }}</strong>
+        <button type="button" (click)="period.moveWeek(1)" [disabled]="!period.canMoveForward()" aria-label="Next week">›</button>
+        <button type="button" class="period-calendar-button" (click)="openPicker()">Calendar</button>
+        @if (!period.isCurrent()) { <button type="button" (click)="period.today()">This week</button> }
+        </div>
+        @if (pickerOpen) {
+        <div class="period-picker week-mode">
+          <label>View<select [(ngModel)]="pickerMode"><option value="week">Week</option><option value="custom">Date range</option></select></label>
+            <div class="week-calendar" role="group" [attr.aria-label]="pickerMode === 'week' ? 'Choose a week' : 'Choose a date range'">
+              <div class="week-calendar-header">
+                <div class="month-navigation">
+                  <button type="button" (click)="moveCalendarMonth(-1)" [disabled]="!canPreviousMonth" aria-label="Previous month">‹</button>
+                  <select [(ngModel)]="pickerCalendarMonth" aria-label="Calendar month">@for (month of calendarMonths; track $index) { <option [ngValue]="$index" [disabled]="pickerCalendarYear === currentCalendarYear && $index > currentCalendarMonth">{{ month }}</option> }</select>
+                  <button type="button" (click)="moveCalendarMonth(1)" [disabled]="!canNextMonth" aria-label="Next month">›</button>
+                </div>
+                <select [ngModel]="pickerCalendarYear" (ngModelChange)="selectCalendarYear($event)" aria-label="Calendar year">@for (year of calendarYears; track year) { <option [ngValue]="year">{{ year }}</option> }</select>
+              </div>
+              <div class="week-calendar-days" aria-hidden="true"><span>Wk</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+              @for (week of calendarWeeks; track week.start) {
+                @if (pickerMode === 'week') {
+                <button class="week-calendar-row" type="button" [class.selected]="pickerWeek === week.start" [disabled]="week.start > currentWeekStart" [attr.aria-pressed]="pickerWeek === week.start" [attr.aria-label]="'Week ' + week.number + ', ' + weekRange(week.start)" (click)="pickerWeek = week.start">
+                  <span class="week-number">{{ week.number }}</span>@for (day of week.days; track day.date) { <span [class.outside]="!day.inMonth">{{ day.number }}</span> }
+                </button>
+                } @else {
+                  <div class="range-calendar-row"><span class="week-number">{{ week.number }}</span>@for (day of week.days; track day.date) {
+                    <button type="button" class="range-calendar-day" [class.outside]="!day.inMonth" [class.in-range]="day.date >= pickerStart && !!pickerEnd && day.date <= pickerEnd" [class.range-edge]="day.date === pickerStart || day.date === pickerEnd" [disabled]="day.date > todayKey" [attr.aria-label]="day.date" [attr.aria-pressed]="day.date === pickerStart || day.date === pickerEnd" (click)="selectRangeDay(day.date)">{{ day.number }}</button>
+                  }</div>
+                }
+              }
+              @if (pickerMode === 'week') { <p class="week-calendar-selection">Selected week: {{ weekRange(pickerWeek) }}</p> }
+              @else { <p class="week-calendar-selection" aria-live="polite">{{ choosingEnd ? 'Choose an end date' : 'Choose a start and end date' }} · {{ pickerStart }}{{ pickerEnd ? ' – ' + pickerEnd : '' }}</p> }
+            </div>
+          <button type="button" class="primary-button" [disabled]="pickerMode === 'custom' && (!pickerStart || !pickerEnd || pickerEnd < pickerStart)" (click)="applyPicker()">Apply</button>
+        </div>
+        }
+      }
       <router-outlet />
     </main>
     @if (store.error()) {

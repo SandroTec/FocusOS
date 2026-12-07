@@ -1,0 +1,22 @@
+<section class="account-page" aria-label="Account settings">
+  @if (message()) { <p class="account-message" role="status">{{ message() }}</p> }
+  @if (failure()) { <p class="account-error" role="alert">{{ failure() }}</p> }
+  <article class="panel account-panel">
+    <p class="eyebrow">ACCOUNT ACCESS</p>
+    <h2>Email address</h2>
+    <p class="account-copy">Your current address is <strong>{{ currentEmail }}</strong>.</p>
+    @if (pendingEmail) { <p class="account-pending">Awaiting confirmation: <strong>{{ pendingEmail }}</strong></p> }
+    <form class="account-form" (ngSubmit)="changeEmail()">
+      <label>New email address<input type="email" name="newEmail" [(ngModel)]="newEmail" required autocomplete="email"></label>
+      <button class="primary-button" type="submit" [disabled]="busy() !== null">{{ busy() === 'email' ? 'Sending…' : 'Change email' }}</button>
+    </form>
+    <p class="account-hint">The new address becomes active after you confirm the emails sent to both addresses.</p>
+  </article>
+  <article class="panel account-panel">
+    <p class="eyebrow">ACCOUNT SECURITY</p>
+    <h2>Password</h2>
+    <p class="account-copy">We will email a link to <strong>{{ currentEmail }}</strong>. Open it to choose a new password.</p>
+    <button class="secondary-button" type="button" [disabled]="busy() !== null" (click)="sendPasswordEmail()">{{ busy() === 'password' ? 'Sending…' : 'Send password change link' }}</button>
+  </article>
+  <details class="appearance-details"><summary>Appearance</summary><app-appearance-settings /></details>
+</section>

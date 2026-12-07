@@ -1,0 +1,33 @@
+<article class="panel appearance-panel">
+  <p class="eyebrow">MAKE IT YOURS</p><h2>Appearance</h2>
+  <p class="appearance-help">Choose a profile, adjust its appearance and save to apply it. Switching profiles discards unsaved changes.</p>
+  @if (appearance.error()) { <p class="appearance-error" role="alert">{{ appearance.error() }}</p> }
+  @if (error()) { <p class="appearance-error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="appearance-message" role="status">{{ message() }}</p> }
+  <div class="appearance-fields"><label>Profile<select [ngModel]="slot" (ngModelChange)="selectSlot($event)" [disabled]="busy() || appearance.loading() || !!appearance.error()"><option [ngValue]="3">Standard</option>@for (profile of appearance.profiles(); track $index) { <option [ngValue]="$index">{{ profile.name }}</option> }</select></label></div>
+  @if (slot === 3) { <p class="appearance-help">Standard uses the original FocusOS design. Select a custom profile to edit its appearance.</p> }
+  @if (slot !== 3) {
+  <div class="appearance-fields">
+    <label>Profile name<input type="text" [(ngModel)]="draft.name" maxlength="40"></label>
+    <label>Theme<select [(ngModel)]="draft.theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+    <label>Dashboard chart<select [(ngModel)]="draft.chart"><option value="donut">Donut</option><option value="bar">Bar</option></select></label>
+  </div>
+  <div class="color-settings">
+    <div><label for="primary-color">Primary accent</label><input id="primary-color" type="color" [(ngModel)]="draft.primary"><button type="button" (click)="resetColor(0)">Reset</button></div>
+    <div><label for="secondary-color">Secondary accent</label><input id="secondary-color" type="color" [(ngModel)]="draft.secondary"><button type="button" (click)="resetColor(1)">Reset</button></div>
+    <div><label for="project-color">Project work</label><input id="project-color" type="color" [(ngModel)]="draft.project"><button type="button" (click)="resetChartColor('project')">Reset</button></div>
+    <div><label for="learning-color">Learning</label><input id="learning-color" type="color" [(ngModel)]="draft.learning"><button type="button" (click)="resetChartColor('learning')">Reset</button></div>
+    <div><label for="other-color">Other</label><input id="other-color" type="color" [(ngModel)]="draft.other"><button type="button" (click)="resetChartColor('other')">Reset</button></div>
+    <button class="secondary-button" type="button" (click)="resetColors()">Reset all colors</button>
+  </div>
+  }
+  <p class="appearance-help">Preview</p>
+  <div class="appearance-preview" [class.light]="draft.theme === 'light'" [style.--preview-primary]="draft.primary" [style.--preview-secondary]="draft.secondary" [style.--chart-project]="draft.project" [style.--chart-learning]="draft.learning" [style.--chart-other]="draft.other">
+    <div class="preview-card"><strong>Focus</strong><span>Project work · Learning · Other</span>
+      @if (draft.chart === 'donut') { <div class="preview-donut" aria-label="Donut chart preview"></div> }
+      @else { <div class="preview-bars" aria-label="Bar chart preview"><i></i><i></i><i></i></div> }
+      <span class="preview-button">Continue</span>
+    </div>
+  </div>
+  <div class="appearance-actions"><button class="primary-button" type="button" [disabled]="busy() || appearance.loading() || !!appearance.error() || !draft.name.trim()" (click)="save()">{{ busy() ? 'Saving…' : 'Save and apply' }}</button><button class="secondary-button" type="button" [disabled]="busy()" (click)="selectSlot(slot)">Cancel</button></div>
+</article>

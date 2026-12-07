@@ -1,0 +1,22 @@
+:host { display:block; }
+.account-page { display:grid;gap:18px;max-width:760px; }
+.account-panel { padding:26px; }
+.account-panel h2 { margin:6px 0 12px;font-size:23px; }
+.account-copy,.account-hint,.account-pending { color:#929aa5;font-size:16px;line-height:1.55; }
+.account-copy strong,.account-pending strong { color:#e7eeed;font-weight:600;overflow-wrap:anywhere; }
+.account-pending { margin-top:12px;color:#75dec5; }
+.account-form { display:grid;gap:13px;margin-top:22px; }
+.account-form label { display:grid;gap:7px;color:#aeb4bd;font-size:16px; }
+.account-form input { width:100%;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:8px;outline:none;background:#0c0f13;color:#f3f4f7;font:inherit; }
+.account-form input:focus { border-color:rgba(74,216,192,.6); }
+.account-form button,.account-panel > button { justify-self:start;margin-top:7px; }
+.account-hint { margin-top:14px; }
+.account-message,.account-error { padding:12px 14px;border:1px solid rgba(74,216,192,.2);border-radius:9px;background:rgba(74,216,192,.07);color:#a4e8d9; }
+.account-error { border-color:rgba(242,118,146,.22);background:rgba(242,118,146,.06);color:#f29aaf; }
+@media (max-width:760px) { .account-panel { padding:20px; }.account-copy,.account-hint,.account-pending,.account-form label,.account-message,.account-error { font-size:14px; } }
+:host-context([data-theme='light']) .account-copy strong,:host-context([data-theme='light']) .account-pending strong { color:#1c3035; }
+:host-context([data-theme='light']) .account-form input { background:#f5f8f8;color:#1c3035;border-color:var(--line); }
+.appearance-details > summary { cursor:pointer;padding:18px 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:600; }
+.appearance-details[open] > summary { margin-bottom:12px; }
+.account-form input:focus { border-color:var(--accent-primary,#4ad8c0); }
+.appearance-details > summary:hover { background:color-mix(in srgb,var(--accent-primary) 12%,var(--panel)); }

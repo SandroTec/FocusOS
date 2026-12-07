@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthPage } from './auth-page';
+import { AccountPage } from './account-page';
 import { authGuard, guestGuard } from './auth.guards';
 import { DashboardPage } from './dashboard-page';
 import { FocusPage } from './focus-page';
@@ -22,5 +23,6 @@ export const routes: Routes = [
   { path: 'projects', component: ProjectsPage, canActivate: [authGuard] },
   { path: 'habits', component: HabitsPage, canActivate: [authGuard] },
   { path: 'goals', component: GoalsPage, canActivate: [authGuard] },
+  { path: 'account', component: AccountPage, canActivate: [authGuard] },
   { path: '**', redirectTo: 'dashboard' },
 ];
