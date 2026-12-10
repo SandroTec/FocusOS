@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppData, FocusSession, localDateKey, SPORTS_HABIT_ID } from './data.models';
 import { FocusStore } from './focus-store.service';
-import { evaluateGoal, goalValueLabel, periodRangeFromDate, shiftDate, versionForPeriod } from './goal-evaluator';
+import { evaluateGoal, goalValueLabel, oneTimeRange, periodRangeFromDate, shiftDate, versionForPeriod } from './goal-evaluator';
 import { GoalDefinition, GoalEvaluation, GoalMetric, GoalPeriod, GoalPeriodRange } from './goal.models';
 import { GoalsStore } from './goals-store.service';
 import { PeriodSelection, SelectedPeriod } from './period-selection.service';
@@ -169,6 +169,10 @@ export class DashboardPage {
   private goalRanges(goal: GoalDefinition): GoalPeriodRange[] {
     const version = goal.versions.at(-1);
     if (!version) return [];
+    if (version.period === 'once') {
+      const range = oneTimeRange(goal, this.period.endInclusive());
+      return range ? [range] : [];
+    }
     const ranges: GoalPeriodRange[] = [];
     let range = periodRangeFromDate(version.period, this.period.value().start);
     while (range.start < this.period.value().endExclusive && ranges.length < 500) {
@@ -194,7 +198,7 @@ export class DashboardPage {
   }
 
   /** Formats progress values with the same units used by the Goals page. */
-  protected valueLabel(value: number, metric: GoalMetric): string { return goalValueLabel(value, metric); }
+  protected valueLabel(value: number | string, metric: GoalMetric, unit = ''): string { return goalValueLabel(value, metric, unit); }
 
   /** Creates a short weekly insight based on recorded focus time. */
   private buildInsight(): string {

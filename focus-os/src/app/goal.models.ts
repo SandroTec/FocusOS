@@ -1,14 +1,20 @@
 import { FocusCategory, FocusSession, Habit, HabitCompletion, SportEntry } from './data.models';
 
 export type GoalDomain = 'focus' | 'sport' | 'habit';
-export type GoalMetric = 'minutes' | 'sessions' | 'days' | 'completions';
-export type GoalPeriod = 'week' | 'month';
+export type GoalMetric = 'minutes' | 'sessions' | 'days' | 'completions' | 'measurement';
+export type GoalPeriod = 'week' | 'month' | 'once';
 export type GoalStatus = 'active' | 'paused' | 'archived';
 
 export interface GoalFilters {
+  description?: string;
   focus_category?: FocusCategory;
   sport_name?: string;
   habit_id?: string;
+  project_ids?: string[];
+  measurement_id?: string;
+  measurement_unit?: string;
+  every_day?: boolean;
+  end_date?: string;
 }
 
 export interface GoalVersion {
@@ -63,4 +69,6 @@ export interface GoalEvaluation {
   remaining: number;
   percent: number;
   achieved: boolean;
+  valueExact?: string;
+  remainingExact?: string;
 }

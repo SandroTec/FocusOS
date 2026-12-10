@@ -3,6 +3,7 @@ import { AppData, emptyAppData, FocusCategory, FocusSession, FocusTimerState,
   Habit, HabitCompletion, PendingFocusSession, Project, ProjectStatus,
   SPORTS_HABIT_ID, SportEntry, WeeklyGoal } from './data.models';
 import { AuthService } from './auth.service';
+import { MeasurementDefinition } from './measurement.models';
 import { FocusRepository } from './focus-repository.service';
 
 const STORAGE_KEY = 'focusos.data.v1';
@@ -221,12 +222,12 @@ export class FocusStore {
   }
 
   /** Saves a required rating and notes for the pending timer session. */
-  savePendingSession(rating: number, notes: string): Promise<boolean> {
+  savePendingSession(rating: number, notes: string, measurements: Record<string, string> = {}): Promise<boolean> {
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return Promise.resolve(false);
     return this.update(data => {
       if (!data.pendingSession) return data;
       const sessions = data.sessions.map(item => item.id === data.pendingSession?.id
-        ? { ...item, rating, notes: notes.trim() } : item);
+        ? { ...item, rating, notes: notes.trim(), measurements } : item);
       return this.withPending({ ...data, sessions });
     });
   }
@@ -288,8 +289,8 @@ export class FocusStore {
   }
 
   /** Adds an active project. */
-  addProject(name: string, description: string, color: string, deadlineDate = '', deadlineTime = ''): Promise<boolean> {
-    const project = this.createProject(name, description, color, deadlineDate, deadlineTime);
+  addProject(name: string, description: string, color: string, deadlineDate = '', deadlineTime = '', measurements: MeasurementDefinition[] = [], goalIds: string[] = []): Promise<boolean> {
+    const project = { ...this.createProject(name, description, color, deadlineDate, deadlineTime), initialMeasurements: measurements, initialGoalIds: goalIds };
     return project.name ? this.update(data => ({ ...data, projects: [project, ...data.projects] })) : Promise.resolve(false);
   }
 

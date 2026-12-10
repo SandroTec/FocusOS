@@ -1,5 +1,6 @@
 import { SPORTS_HABIT_ID } from './data.models';
 import { GoalActivities, GoalDefinition, GoalEvaluation, GoalMetric, GoalPeriod, GoalPeriodRange, GoalVersion } from './goal.models';
+import { sumMeasurementValues } from './measurement.models';
 
 /** Formats an instant as a calendar date in the goal's saved time zone. */
 export function dateKeyInZone(value: Date, timeZone: string): string {
@@ -21,6 +22,7 @@ export function periodRange(period: GoalPeriod, date: Date, timeZone: string): G
 
 /** Returns a period range from a date key and includes a readable label. */
 export function periodRangeFromDate(period: GoalPeriod, date: string): GoalPeriodRange {
+  if (period === 'once') throw new Error('One-time goals require their start and end dates.');
   const start = period === 'week' ? mondayOf(date) : `${date.slice(0, 7)}-01`;
   const endExclusive = shiftDate(start, period === 'week' ? 7 : daysInMonth(start));
   return { start, endExclusive, label: periodLabel(period, start, endExclusive) };
@@ -28,6 +30,7 @@ export function periodRangeFromDate(period: GoalPeriod, date: string): GoalPerio
 
 /** Moves a calendar period backward by one week or month. */
 export function previousPeriod(period: GoalPeriod, range: GoalPeriodRange): GoalPeriodRange {
+  if (period === 'once') throw new Error('One-time goals do not have previous periods.');
   const previous = period === 'week' ? shiftDate(range.start, -7) : shiftMonth(range.start, -1);
   return periodRangeFromDate(period, previous);
 }
@@ -38,18 +41,53 @@ export function versionForPeriod(goal: GoalDefinition, range: GoalPeriodRange): 
     && (!version.effectiveUntil || version.effectiveUntil >= shiftDate(range.endExclusive, -1))) ?? null;
 }
 
+/** Resolves a one-time goal using its original start and optional inclusive deadline. */
+export function oneTimeRange(goal: GoalDefinition, through: string): GoalPeriodRange | null {
+  const first = goal.versions[0];
+  if (!first || through < first.effectiveFrom) return null;
+  const deadline = first.filters.end_date;
+  const end = deadline && deadline < through ? deadline : through;
+  return { start: first.effectiveFrom, endExclusive: shiftDate(end, 1), label: `${first.effectiveFrom} – ${end}` };
+}
+
 /** Calculates one goal period from previously saved activity records. */
 export function evaluateGoal(version: GoalVersion, activities: GoalActivities, range: GoalPeriodRange): GoalEvaluation {
+  if (version.domain === 'focus' && version.metric === 'measurement') return evaluateMeasurementGoal(version, activities, range);
   const value = goalValue(version, activities, range);
-  return { version, range, value, remaining: Math.max(0, version.targetValue - value),
-    percent: Math.min(100, value / version.targetValue * 100), achieved: value >= version.targetValue };
+  const target = version.filters.every_day && version.metric === 'days'
+    ? Math.round((Date.parse(range.endExclusive) - Date.parse(range.start)) / 86_400_000) : version.targetValue;
+  return { version: { ...version, targetValue: target }, range, value, remaining: Math.max(0, target - value),
+    percent: Math.min(100, value / target * 100), achieved: value >= target };
 }
 
 /** Formats the measured value with its matching unit. */
-export function goalValueLabel(value: number, metric: GoalMetric): string {
-  if (metric === 'minutes') return durationLabel(value);
-  const unit = metric === 'sessions' ? 'sessions' : metric === 'days' ? 'days' : 'completions';
-  return `${Math.floor(value)} ${unit}`;
+export function goalValueLabel(value: number | string, metric: GoalMetric, unit = ''): string {
+  if (metric === 'minutes') return durationLabel(Number(value));
+  if (metric === 'measurement') return `${value}${unit ? ' ' + unit : ''}`;
+  const label = metric === 'sessions' ? 'sessions' : metric === 'days' ? 'days' : 'completions';
+  return `${Math.floor(Number(value))} ${label}`;
+}
+
+/** Compares decimal measurement totals without floating-point rounding. */
+function evaluateMeasurementGoal(version: GoalVersion, activities: GoalActivities, range: GoalPeriodRange): GoalEvaluation {
+  const exact = measurementValue(version, activities, range);
+  const total = decimalUnits(exact);
+  const target = decimalUnits(version.targetValue.toFixed(6));
+  const remaining = total >= target ? 0n : target - total;
+  return { version, range, value: Number(exact), valueExact: exact, remaining: Number(decimalText(remaining)),
+    remainingExact: decimalText(remaining), percent: Math.min(100, Number(total * 10000n / target) / 100), achieved: total >= target };
+}
+
+/** Converts non-negative decimal amounts into exact millionths. */
+function decimalUnits(value: string): bigint {
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, '0'));
+}
+
+/** Formats exact millionths without unnecessary trailing zeroes. */
+function decimalText(value: bigint): string {
+  const fraction = String(value % 1_000_000n).padStart(6, '0').replace(/0+$/, '');
+  return String(value / 1_000_000n) + (fraction ? `.${fraction}` : '');
 }
 
 /** Calculates the active metric for the goal's domain and filters. */
@@ -58,6 +96,16 @@ function goalValue(version: GoalVersion, activities: GoalActivities, range: Goal
   if (version.metric === 'minutes') return rows.reduce((sum, item) => sum + item.minutes, 0);
   if (version.metric === 'days') return new Set(rows.map(item => item.date)).size;
   return rows.length;
+}
+
+/** Sums matching measurement values with decimal arithmetic before display conversion. */
+function measurementValue(version: GoalVersion, activities: GoalActivities, range: GoalPeriodRange): string {
+  const id = version.filters.measurement_id ?? '';
+  const values = activities.sessions.filter(item => matchesFocus(item, version)).filter(item => {
+    const date = dateKeyInZone(new Date(item.startAt), version.timeZone);
+    return date >= range.start && date < range.endExclusive;
+  }).flatMap(item => item.measurements?.[id] === undefined ? [] : [item.measurements[id]]);
+  return sumMeasurementValues(values);
 }
 
 /** Selects existing activities that match a goal's domain, dates, and filters. */
@@ -73,7 +121,9 @@ function matchingActivities(version: GoalVersion, activities: GoalActivities, ra
 
 /** Applies the selected focus activity-area filter. */
 function matchesFocus(item: GoalActivities['sessions'][number], version: GoalVersion): boolean {
-  return !version.filters.focus_category || item.category === version.filters.focus_category;
+  const projects = version.filters.project_ids ?? [];
+  return (!version.filters.focus_category || item.category === version.filters.focus_category)
+    && (!projects.length || (!!item.projectId && projects.includes(item.projectId)));
 }
 
 /** Adds workout-derived habit days to habit goals without duplicate-day counts. */

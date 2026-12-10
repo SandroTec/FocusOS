@@ -1,4 +1,6 @@
 /** A mutually exclusive activity area for a focus session. */
+import { MeasurementDefinition } from './measurement.models';
+
 export type FocusCategory = 'Learning' | 'Project' | 'Other';
 
 /** The lifecycle state of a project. */
@@ -20,6 +22,8 @@ export interface FocusSession {
   /** Zero indicates that the post-session rating has not been submitted yet. */
   rating: number;
   notes: string;
+  /** Decimal values are kept as strings to preserve their precision. */
+  measurements?: Record<string, string>;
 }
 
 /** A finished timer session awaiting the user's rating. */
@@ -61,6 +65,10 @@ export interface Project {
   createdAt: string;
   deadlineDate?: string;
   deadlineTime?: string;
+  /** Definitions included only when initially creating the project. */
+  initialMeasurements?: MeasurementDefinition[];
+  /** Goal links submitted atomically when a project is created. */
+  initialGoalIds?: string[];
 }
 
 /** A configurable target for a weekly activity category. */

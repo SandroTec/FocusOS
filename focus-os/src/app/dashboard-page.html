@@ -20,14 +20,14 @@
   <article class="panel habit-panel"><div class="panel-heading"><div><p class="eyebrow">CONSISTENCY, DAILY</p><h2>Habit grid</h2></div><a class="subtle-link" routerLink="/habits">Manage ↗</a></div>
     @if (period.value().mode === 'custom') { <div class="habit-period-summary"><strong>{{ metrics().habitRate }}%</strong><span>habit completion across {{ period.days() }} days</span></div> }
     @else if (activeHabits().length) {
-      <div class="habit-grid"><span></span>@for (day of days; track day) { <span class="day-label">{{ day }}</span> } @for (habit of activeHabits(); track habit.id) { <span class="habit-name">{{ habit.name }}</span>@for (day of days; track $index) { <span class="habit-cell" [class]="isComplete(habit.id, $index) ? 'habit-cell ' + habit.color : 'habit-cell'"></span> } }</div>
+      <div class="habit-grid-scroll" role="region" aria-label="Weekly habit grid" tabindex="0"><div class="habit-grid"><span></span>@for (day of days; track day) { <span class="day-label">{{ day }}</span> } @for (habit of activeHabits(); track habit.id) { <span class="habit-name">{{ habit.name }}</span>@for (day of days; track $index) { <span class="habit-cell" [class]="isComplete(habit.id, $index) ? 'habit-cell ' + habit.color : 'habit-cell'"></span> } }</div></div>
       <div class="habit-legend"><span><i class="legend-dot mint"></i> {{ metrics().habitRate }}% selected week</span><span><a routerLink="/habits">View habits →</a></span></div>
     } @else { <div class="empty-state"><p>No habits yet. Add a few daily habits to start building a rhythm.</p><a class="action-link" routerLink="/habits">Create your first habit</a></div> }
   </article>
 
   <article class="panel biometrics-panel"><div class="panel-heading chart-heading"><div><p class="eyebrow">SELECTED PERIOD</p><h2>Focus time</h2></div><a class="subtle-link" routerLink="/focus">View sessions ↗</a></div>
     <div class="chart-meta"><span><i class="legend-dot cyan"></i> Focus <strong>{{ hours(metrics().weeklyMinutes) }}</strong></span><span class="chart-trend">{{ weekComparison() }}</span></div>
-    <div class="focus-bars" [style.grid-template-columns]="'repeat(' + chart().length + ', minmax(0, 1fr))'">@for (bar of chart(); track $index) { <div class="focus-bar"><span>{{ hours(bar.minutes) }}</span><i [style.height]="height(bar.minutes)"></i><small>{{ bar.label }}</small></div> }</div>
+    <div class="focus-bars-scroll" role="region" aria-label="Focus time chart" tabindex="0"><div class="focus-bars" [style.grid-template-columns]="'repeat(' + chart().length + ', minmax(52px, 1fr))'">@for (bar of chart(); track $index) { <div class="focus-bar"><span>{{ hours(bar.minutes) }}</span><i [style.height]="height(bar.minutes)"></i><small>{{ bar.label }}</small></div> }</div></div>
   </article>
 
   <article class="panel weekly-panel"><div class="panel-heading"><div><p class="eyebrow">SELECTED PERIOD</p><h2>Activity</h2></div><span class="trend-pill">{{ metrics().sportCount }} workouts</span></div>
@@ -44,7 +44,7 @@
             <div class="dashboard-goal-title"><strong>{{ goal.title }}</strong><span>{{ goal.domain }} · {{ goal.period }} · {{ goal.evaluation.range.label }}</span></div>
             <div class="dashboard-goal-details">
               <div class="dashboard-goal-track" role="progressbar" [attr.aria-label]="goal.title + ' progress'" [attr.aria-valuenow]="goal.evaluation.percent" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="goal.evaluation.percent"></span></div>
-              <div class="dashboard-goal-values"><strong>{{ valueLabel(goal.evaluation.value, goal.evaluation.version.metric) }} <small>of {{ valueLabel(goal.evaluation.version.targetValue, goal.evaluation.version.metric) }}</small></strong><span>{{ goal.evaluation.achieved ? 'Goal reached' : valueLabel(goal.evaluation.remaining, goal.evaluation.version.metric) + ' to go' }}</span></div>
+              <div class="dashboard-goal-values"><strong>{{ valueLabel(goal.evaluation.valueExact ?? goal.evaluation.value, goal.evaluation.version.metric, goal.evaluation.version.filters.measurement_unit) }} <small>of {{ valueLabel(goal.evaluation.version.targetValue, goal.evaluation.version.metric, goal.evaluation.version.filters.measurement_unit) }}</small></strong><span>{{ goal.evaluation.achieved ? 'Goal reached' : valueLabel(goal.evaluation.remainingExact ?? goal.evaluation.remaining, goal.evaluation.version.metric, goal.evaluation.version.filters.measurement_unit) + ' to go' }}</span></div>
             </div>
           </div>
         }

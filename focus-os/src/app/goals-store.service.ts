@@ -27,6 +27,7 @@ export class GoalsStore {
   revise(goal: GoalDefinition, input: GoalInput): Promise<boolean> {
     const current = goal.versions.at(-1);
     if (!current) return Promise.resolve(false);
+    if (current.period === 'once') return this.mutate(() => this.repository.revise(goal.id, { ...input, period: 'once', effectiveFrom: current.effectiveFrom }));
     const range = periodRange(current.period, new Date(), current.timeZone);
     return this.mutate(() => this.repository.revise(goal.id, { ...input, period: current.period, effectiveFrom: range.endExclusive }));
   }
@@ -36,6 +37,16 @@ export class GoalsStore {
     const userId = this.activeUserId;
     if (!userId) return Promise.resolve(false);
     return this.mutate(() => this.repository.setStatus(userId, id, status));
+  }
+
+  /** Reloads goals after an atomic project creation changes their project links. */
+  async refresh(): Promise<void> {
+    if (this.activeUserId) await this.load(this.activeUserId, this.loadVersion);
+  }
+
+  /** Adds a project to the active period of a goal. */
+  linkProject(goalId: string, projectId: string): Promise<boolean> {
+    return this.mutate(() => this.repository.linkProject(goalId, projectId));
   }
 
   /** Refreshes definitions after authentication changes or a successful write. */

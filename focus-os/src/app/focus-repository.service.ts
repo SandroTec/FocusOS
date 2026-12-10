@@ -19,12 +19,17 @@ export class FocusRepository {
 
   /** Loads all records owned by one authenticated user. */
   async load(userId: string): Promise<LoadedData> {
-    const [sessions, projects, habits, completions, sports, goals, state] = await Promise.all([
+    const [sessions, projects, habits, completions, sports, goals, state, measurements] = await Promise.all([
       this.read('focus_sessions', userId), this.read('projects', userId), this.read('habits', userId),
       this.read('habit_completions', userId), this.read('sports', userId),
-      this.read('weekly_goals', userId), this.readState(userId),
+      this.read('weekly_goals', userId), this.readState(userId), this.readMeasurements(userId),
     ]);
     const data = this.toAppData({ sessions, projects, habits, completions, sports, goals, state });
+    for (const value of measurements) {
+      const session = data.sessions.find(item => item.id === value['session_id']);
+      if (session) (session.measurements ??= {})[value['measurement_id']] = String(value['value']);
+    }
+    data.pendingSession = this.pendingSession(data.sessions);
     const isEmpty = !sessions.length && !projects.length && !habits.length
       && !completions.length && !sports.length;
     await this.persistDefaults(userId, state, data);
@@ -34,10 +39,10 @@ export class FocusRepository {
   /** Persists only rows changed by a FocusOS store operation. */
   async saveDiff(before: AppData, after: AppData, userId: string): Promise<void> {
     if (await this.saveFinishedTimer(before, after, userId)) return;
-    await this.upsertChanges('projects', before.projects, after.projects, userId, this.projectRow);
+    await this.saveProjects(before.projects, after.projects, userId);
     await this.upsertChanges('sports', before.sports, after.sports, userId, this.sportRow);
     await this.upsertChanges('habits', before.habits, after.habits, userId, this.habitRow);
-    await this.upsertChanges('focus_sessions', before.sessions, after.sessions, userId, this.sessionRow);
+    await this.saveSessions(before.sessions, after.sessions, userId);
     await this.upsertChanges('weekly_goals', before.goals, after.goals, userId, this.goalRow);
     await this.upsertChanges('habit_completions', before.completions, after.completions, userId, this.completionRow);
     await this.deleteMissing('habit_completions', before.completions, after.completions, userId);
@@ -47,6 +52,43 @@ export class FocusRepository {
     await this.deleteMissing('habits', before.habits, after.habits, userId);
     await this.deleteMissing('weekly_goals', before.goals, after.goals, userId);
     await this.saveTimer(before, after, userId);
+  }
+
+  /** Saves new projects and their initial measurements atomically. */
+  private async saveProjects(before: AppData['projects'], after: AppData['projects'], userId: string): Promise<void> {
+    const previous = new Map(before.map(item => [item.id, JSON.stringify(item)]));
+    for (const project of after.filter(item => previous.get(item.id) !== JSON.stringify(item))) {
+      if (!previous.has(project.id) && (project.initialMeasurements?.length || project.initialGoalIds?.length)) {
+        const definitions = (project.initialMeasurements ?? []).map(item => ({ id: item.id, name: item.name, unit: item.unit,
+          number_type: item.numberType, help_text: item.helpText }));
+        const { error } = await this.db.rpc('create_project_with_measurements_and_goals', { project_record: this.projectRow(project, userId), measurement_records: definitions, goal_ids: project.initialGoalIds ?? [] });
+        if (error) throw error;
+      } else await this.upsert('projects', [this.projectRow(project, userId)]);
+    }
+  }
+
+  /** Loads all measurement values in a stable order across pages. */
+  private async readMeasurements(userId: string): Promise<Row[]> {
+    const rows: Row[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await this.db.from('focus_session_measurement_values').select('*').eq('user_id', userId)
+        .order('session_id').order('measurement_id').range(offset, offset + 499);
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if ((data?.length ?? 0) < 500) return rows;
+    }
+  }
+
+  /** Saves a changed session and its values in one database transaction. */
+  private async saveSessions(before: FocusSession[], after: FocusSession[], userId: string): Promise<void> {
+    const old = new Map(before.map(item => [item.id, JSON.stringify(item)]));
+    for (const session of after.filter(item => old.get(item.id) !== JSON.stringify(item))) {
+      const measurementValues = Object.entries(session.measurements ?? {}).map(([measurement_id, value]) => ({ measurement_id, value }));
+      const { error } = await this.db.rpc('save_focus_session_with_measurements', {
+        session_record: this.sessionRow(session, userId), measurement_values: measurementValues, confirm_project_change: false,
+      });
+      if (error) throw error;
+    }
   }
 
   /** Atomically saves a finished timer session and resets its timer row. */
@@ -173,7 +215,7 @@ export class FocusRepository {
   private habitRow = (item: AppData['habits'][number], user_id: string): Row => ({ id: item.id, user_id, name: item.name, color: item.color, archived: item.archived, created_at: item.createdAt });
   /** Converts a session to its database column names. */
   private sessionRow = (item: FocusSession, user_id: string): Row => {
-    const { projectId, startAt, endAt, durationMinutes, durationSeconds, ...fields } = item;
+    const { projectId, startAt, endAt, durationMinutes, durationSeconds, measurements: _measurements, ...fields } = item;
     return { ...fields, user_id, is_deep_work: false, project_id: projectId ?? null, start_at: startAt, end_at: endAt,
       duration_minutes: durationMinutes, duration_seconds: durationSeconds ?? null };
   };

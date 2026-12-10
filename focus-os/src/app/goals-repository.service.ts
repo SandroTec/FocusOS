@@ -44,8 +44,8 @@ export class GoalsRepository {
 
   /** Schedules a revised definition for the next period boundary. */
   async revise(id: string, input: GoalInput): Promise<void> {
-    const { error } = await this.requireClient().rpc('revise_goal', {
-      goal_id: id, goal_record: this.toRow(input),
+    const { error } = await this.requireClient().rpc('revise_goal_with_projects', {
+      goal_key: id, goal_record: this.toRow(input),
     });
     if (error) throw error;
   }
@@ -54,6 +54,12 @@ export class GoalsRepository {
   async setStatus(userId: string, id: string, status: GoalDefinition['status']): Promise<void> {
     const { error } = await this.requireClient().from('goals').update({ status, updated_at: new Date().toISOString() })
       .eq('user_id', userId).eq('id', id);
+    if (error) throw error;
+  }
+
+  /** Links an existing project from the beginning of the active goal period. */
+  async linkProject(goalId: string, projectId: string): Promise<void> {
+    const { error } = await this.requireClient().rpc('link_project_to_goal', { goal_key: goalId, project_key: projectId });
     if (error) throw error;
   }
 
@@ -66,7 +72,7 @@ export class GoalsRepository {
       versions.set(row['goal_id'], list);
     }
     return goalRows.map(row => ({ id: row['id'], status: row['status'], createdAt: row['created_at'],
-      versions: (versions.get(row['id']) ?? []).sort((a, b) => a.revision - b.revision) }));
+      versions: (versions.get(row['id']) ?? []).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom) || a.revision - b.revision) }));
   }
 
   /** Converts a database definition row into an application model. */

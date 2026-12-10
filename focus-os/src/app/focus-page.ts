@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { FocusCategory, FocusSession, localDateKey } from './data.models';
 import { FocusStore } from './focus-store.service';
 import { PeriodSelection } from './period-selection.service';
+import { MeasurementsService } from './measurements.service';
+import { MeasurementDefinition, validMeasurementValue } from './measurement.models';
 
 /** Provides timed and manually logged focus sessions. */
 @Component({ standalone: true, imports: [FormsModule, DatePipe], templateUrl: './focus-page.html' })
@@ -11,6 +13,10 @@ export class FocusPage implements OnDestroy {
   protected readonly store = inject(FocusStore);
   protected readonly data = this.store.data;
   protected readonly period = inject(PeriodSelection);
+  protected readonly measurements = inject(MeasurementsService);
+  protected manualValues: Record<string, string> = {};
+  protected reviewValues: Record<string, string> = {};
+  protected measurementError = '';
   protected readonly visibleSessions = computed(() => this.data().sessions.filter(session =>
     this.period.contains(localDateKey(new Date(session.startAt)))));
   protected readonly now = signal(Date.now());
@@ -67,9 +73,12 @@ export class FocusPage implements OnDestroy {
   /** Saves the required rating for a completed timer session. */
   protected async saveTimerReview(): Promise<void> {
     if (!this.data().pendingSession || this.rating < 1 || this.rating > 5) return;
-    if (!await this.store.savePendingSession(this.rating, this.ratingNotes)) return;
+    if (!this.measurementsReady(this.data().pendingSession?.projectId ?? '')) return;
+    const values = this.validValues(this.reviewValues, this.fieldsFor(this.data().pendingSession?.projectId ?? ''));
+    if (!values || !await this.store.savePendingSession(this.rating, this.ratingNotes, values)) return;
     this.rating = 0;
     this.ratingNotes = '';
+    this.reviewValues = {};
     this.activeTab.set('timer');
   }
 
@@ -87,7 +96,9 @@ export class FocusPage implements OnDestroy {
     const minutes = this.durationInMinutes();
     const end = new Date(start.getTime() + minutes * 60_000);
     if (!this.manualTitle.trim() || !Number.isFinite(minutes) || minutes <= 0 || this.manualRating < 1 || this.manualRating > 5) return null;
-    return this.manualSessionValues(start, end, minutes);
+    if (!this.measurementsReady(this.manualProjectId)) return null;
+    const values = this.validValues(this.manualValues, this.fieldsFor(this.manualProjectId, this.manualValues));
+    return values ? { ...this.manualSessionValues(start, end, minutes), measurements: values } : null;
   }
 
   /** Converts the manual duration input to the stored minute unit. */
@@ -138,6 +149,8 @@ export class FocusPage implements OnDestroy {
     this.manualDurationUnit = 'minutes';
     this.manualRating = session.rating;
     this.manualNotes = session.notes;
+    this.manualValues = { ...session.measurements };
+    this.measurementError = '';
   }
   /** Resets manual-entry fields and exits edit mode. */
   protected cancelEdit(): void {
@@ -150,6 +163,47 @@ export class FocusPage implements OnDestroy {
     this.manualDurationUnit = 'minutes';
     this.manualRating = 4;
     this.manualNotes = '';
+    this.manualValues = {};
+    this.measurementError = '';
+  }
+  /** Includes inactive definitions when editing an existing recorded value. */
+  protected fieldsFor(projectId: string, values: Record<string, string> = {}): MeasurementDefinition[] {
+    const active = this.measurements.forProject(projectId);
+    const ids = new Set(active.map(item => item.id));
+    const previous = this.measurements.definitions().filter(item => item.id in values && !ids.has(item.id));
+    return [...active, ...previous];
+  }
+
+  /** Prevents saving an incomplete edit while project measurements are unavailable. */
+  private measurementsReady(projectId: string): boolean {
+    if (!projectId || (!this.measurements.loading() && !this.measurements.error())) return true;
+    this.measurementError = 'Project measurements are unavailable. Reload the page and try again.';
+    return false;
+  }
+
+  /** Validates optional values and keeps their decimal representation intact. */
+  private validValues(values: Record<string, string>, fields: MeasurementDefinition[]): Record<string, string> | null {
+    const result: Record<string, string> = {};
+    this.measurementError = '';
+    for (const field of fields) {
+      const value = (values[field.id] ?? '').trim().replace(',', '.');
+      if (!value) continue;
+      if (!validMeasurementValue(value, field.numberType)) { this.measurementError = `Enter a valid non-negative value for ${field.name}.`; return null; }
+      result[field.id] = value;
+    }
+    return result;
+  }
+
+  /** Keeps existing values safe when an edited session changes projects. */
+  protected changeManualProject(projectId: string): void {
+    const saved = this.data().sessions.find(item => item.id === this.editingId);
+    if (saved && projectId !== (saved.projectId ?? '') && Object.keys(saved.measurements ?? {}).length) {
+      this.measurementError = 'Remove the saved measurement values before changing the project.';
+      return;
+    }
+    this.manualProjectId = projectId;
+    this.manualValues = {};
+    this.measurementError = '';
   }
   /** Formats session duration using seconds when available. */
   protected durationLabel(minutes: number, seconds?: number): string {

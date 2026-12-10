@@ -3,13 +3,27 @@ import { FormsModule } from '@angular/forms';
 import { FocusStore } from './focus-store.service';
 import { localDateKey, Project, ProjectStatus } from './data.models';
 import { PeriodSelection } from './period-selection.service';
+import { ProjectMeasurements } from './project-measurements';
+import { MeasurementDefinition } from './measurement.models';
+import { MeasurementsService } from './measurements.service';
+import { GoalsStore } from './goals-store.service';
+import { GoalDefinition, GoalVersion } from './goal.models';
+import { dateKeyInZone } from './goal-evaluator';
 
 /** Manages project details, status, and linked focus time. */
-@Component({ standalone: true, imports: [FormsModule], templateUrl: './projects-page.html' })
+@Component({ standalone: true, imports: [FormsModule, ProjectMeasurements], templateUrl: './projects-page.html' })
 export class ProjectsPage {
   protected readonly store = inject(FocusStore);
   protected readonly data = this.store.data;
   protected readonly period = inject(PeriodSelection);
+  protected readonly measurements = inject(MeasurementsService);
+  protected readonly goals = inject(GoalsStore);
+  protected initialMeasurements: MeasurementDefinition[] = [];
+  protected initialGoalIds: string[] = [];
+  protected measurementName = '';
+  protected measurementUnit = '';
+  protected measurementType: 'integer' | 'decimal' = 'integer';
+  protected reuseMeasurement = '';
   protected readonly palette = [
     { name: 'Mint', value: '#4ad8c0' },
     { name: 'Sky blue', value: '#5bb8ed' },
@@ -85,13 +99,85 @@ export class ProjectsPage {
   /** Creates a project from the new-project form. */
   protected async add(): Promise<void> {
     if (!this.name.trim() || this.invalidDeadline()) return;
+    if (this.initialGoalIds.some(id => { const goal = this.goals.goals().find(item => item.id === id); return !goal || !this.goalCompatible(goal); })) {
+      this.store.error.set('A selected goal is no longer compatible with the project measurements.'); return;
+    }
     const time = this.deadlineMode === 'date-time' ? this.deadlineTime : '';
-    if (!await this.store.addProject(this.name, this.description, this.color, this.deadlineDate, time)) return;
+    if (!await this.store.addProject(this.name, this.description, this.color, this.deadlineDate, time, this.initialMeasurements, this.initialGoalIds)) return;
+    await this.measurements.refresh();
+    await this.goals.refresh();
+    this.initialMeasurements = [];
+    this.initialGoalIds = [];
     this.name = '';
     this.description = '';
     this.deadlineDate = '';
     this.deadlineMode = 'day';
     this.deadlineTime = '';
+  }
+
+  /** Adds a new measurement definition to the pending project. */
+  protected addInitialMeasurement(): void {
+    if (!this.measurementName.trim() || !this.measurementUnit.trim()) return;
+    this.initialMeasurements.push({ id: crypto.randomUUID(), name: this.measurementName.trim(), unit: this.measurementUnit.trim(),
+      numberType: this.measurementType, helpText: '', archived: false });
+    this.measurementName = ''; this.measurementUnit = ''; this.measurementType = 'integer';
+  }
+
+  /** Reuses an existing definition when creating a project. */
+  protected reuseInitialMeasurement(): void {
+    const item = this.measurements.definitions().find(value => value.id === this.reuseMeasurement && !value.archived);
+    if (item && !this.initialMeasurements.some(value => value.id === item.id)) this.initialMeasurements.push(item);
+    this.reuseMeasurement = '';
+  }
+
+  /** Removes one not-yet-saved measurement from the new project. */
+  protected removeInitialMeasurement(id: string): void {
+    this.initialMeasurements = this.initialMeasurements.filter(item => item.id !== id);
+  }
+
+  /** Finds the currently effective goal definition in its own time zone. */
+  protected goalVersion(goal: GoalDefinition): GoalVersion | undefined {
+    return goal.versions.find(version => {
+      const today = dateKeyInZone(new Date(), version.timeZone);
+      return version.effectiveFrom <= today && (!version.effectiveUntil || version.effectiveUntil >= today);
+    });
+  }
+
+  /** Determines whether the pending project supports a goal's measurement. */
+  protected goalCompatible(goal: GoalDefinition): boolean {
+    const version = this.goalVersion(goal);
+    return !!version && version.domain === 'focus' && (version.metric !== 'measurement'
+      || this.initialMeasurements.some(item => item.id === version.filters.measurement_id));
+  }
+
+  /** Checks whether an existing project supports a goal's measurement. */
+  protected existingProjectCompatible(goal: GoalDefinition, projectId: string): boolean {
+    const version = this.goalVersion(goal);
+    return !!version && version.domain === 'focus' && (version.metric !== 'measurement' ||
+      this.measurements.forProject(projectId).some(item => item.id === version.filters.measurement_id));
+  }
+
+  /** Links an existing project to a goal from the start of its current period. */
+  protected async linkExistingGoal(goalId: string, projectId: string): Promise<void> {
+    await this.goals.linkProject(goalId, projectId);
+  }
+
+  /** Tracks the goals to link when the new project is saved. */
+  protected toggleInitialGoal(id: string, checked: boolean): void {
+    this.initialGoalIds = checked ? [...this.initialGoalIds, id] : this.initialGoalIds.filter(value => value !== id);
+  }
+
+  /** Avoids erasing historical goal and measurement relationships when deleting a project. */
+  protected deleteProject(project: Project): void {
+    if (this.goals.loading() || this.goals.error() || this.measurements.loading() || this.measurements.error()) {
+      this.store.error.set('Goals and measurements must load before a project can be deleted.'); return;
+    }
+    const linkedGoal = this.goals.goals().some(goal => goal.versions.some(version => version.filters.project_ids?.includes(project.id)));
+    const measured = this.data().sessions.some(session => session.projectId === project.id && Object.keys(session.measurements ?? {}).length > 0);
+    if (linkedGoal || measured) {
+      this.store.error.set('This project has goal links or recorded measurements. Change its status to Completed to preserve history.'); return;
+    }
+    void this.store.deleteProject(project.id);
   }
 
   /** Rejects a deadline that requests a time but has no date or time. */

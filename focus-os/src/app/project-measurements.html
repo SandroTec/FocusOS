@@ -1,0 +1,16 @@
+<details class="measurement-editor">
+  <summary>Project measurements</summary>
+  <p class="muted-note">Time is always tracked. Add optional values to your sessions.</p>
+  @if (measurements.error()) { <p class="measurement-error" role="alert">Measurements could not be loaded.</p> }
+  @if (error()) { <p class="measurement-error" role="alert">{{ error() }}</p> }
+  @for (item of measurements.forProject(projectId()); track item.id) {
+    <div class="measurement-row"><span>{{ item.name }} · {{ item.unit }}</span><button type="button" class="row-button" [disabled]="busy()" (click)="deactivate(item.id)">Deactivate</button></div>
+  }
+  @if (available().length) {
+    <div class="measurement-row"><select [(ngModel)]="selected" aria-label="Existing measurement"><option value="">Choose existing</option>@for (item of available(); track item.id) { <option [value]="item.id">{{ item.name }} · {{ item.unit }}</option> }</select><button class="secondary-button" type="button" [disabled]="!selected || busy()" (click)="reuse()">Add</button></div>
+  }
+  <details><summary>+ New measurement</summary>
+    <div class="measurement-fields"><label>Name<input [(ngModel)]="name" maxlength="80" placeholder="Pages read"></label><label>Unit<input [(ngModel)]="unit" maxlength="40" placeholder="pages"></label><label>Number type<select [(ngModel)]="numberType"><option value="integer">Whole number</option><option value="decimal">Decimal</option></select></label><label>Help text (optional)<input [(ngModel)]="helpText" maxlength="200"></label></div>
+    <button class="secondary-button" type="button" [disabled]="!name.trim() || !unit.trim() || busy()" (click)="create()">Add measurement</button>
+  </details>
+</details>
