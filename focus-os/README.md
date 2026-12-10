@@ -13,6 +13,8 @@ FocusOS is a personal productivity dashboard built with Angular standalone compo
    - `supabase/migrations/202611300001_retire_deep_work_add_project_deadlines.sql` archives goals that only measured Deep Work and adds optional date or date-and-time deadlines to projects.
    - `supabase/migrations/202612070001_appearance_preferences.sql` adds three account-owned appearance profiles with RLS.
    - `supabase/migrations/202612070002_appearance_standard_profile.sql` adds the built-in standard profile selection.
+   - `supabase/migrations/202612100001_project_measurements.sql` adds reusable project measurements and atomic session entry.
+   - `supabase/migrations/202612100002_extended_goals.sql` extends goals and enables atomic project links; run it after the measurements migration.
 4. Add these Authentication redirect URLs, adjusting the local port if needed:
    - `http://localhost:4200/auth/callback`
    - `http://localhost:4200/reset-password`
