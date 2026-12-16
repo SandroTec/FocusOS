@@ -1,7 +1,8 @@
 <section class="account-page" aria-label="Account settings">
   @if (message()) { <p class="account-message" role="status">{{ message() }}</p> }
   @if (failure()) { <p class="account-error" role="alert">{{ failure() }}</p> }
-  <article class="panel account-panel">
+  @if (auth.demo()) { <article class="panel account-panel"><h2>Demo workspace</h2><p class="account-copy">Appearance changes are temporary. Sign in to manage account settings.</p></article> }
+  @else { <article class="panel account-panel">
     <p class="eyebrow">ACCOUNT ACCESS</p>
     <h2>Email address</h2>
     <p class="account-copy">Your current address is <strong>{{ currentEmail }}</strong>.</p>
@@ -18,5 +19,6 @@
     <p class="account-copy">We will email a link to <strong>{{ currentEmail }}</strong>. Open it to choose a new password.</p>
     <button class="secondary-button" type="button" [disabled]="busy() !== null" (click)="sendPasswordEmail()">{{ busy() === 'password' ? 'Sending…' : 'Send password change link' }}</button>
   </article>
+  }
   <details class="appearance-details"><summary>Appearance</summary><app-appearance-settings /></details>
 </section>

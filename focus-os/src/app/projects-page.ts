@@ -9,6 +9,7 @@ import { MeasurementsService } from './measurements.service';
 import { GoalsStore } from './goals-store.service';
 import { GoalDefinition, GoalVersion } from './goal.models';
 import { dateKeyInZone } from './goal-evaluator';
+import { AuthService } from './auth.service';
 
 /** Manages project details, status, and linked focus time. */
 @Component({ standalone: true, imports: [FormsModule, ProjectMeasurements], templateUrl: './projects-page.html' })
@@ -18,6 +19,7 @@ export class ProjectsPage {
   protected readonly period = inject(PeriodSelection);
   protected readonly measurements = inject(MeasurementsService);
   protected readonly goals = inject(GoalsStore);
+  private readonly auth = inject(AuthService);
   protected initialMeasurements: MeasurementDefinition[] = [];
   protected initialGoalIds: string[] = [];
   protected measurementName = '';
@@ -104,6 +106,11 @@ export class ProjectsPage {
     }
     const time = this.deadlineMode === 'date-time' ? this.deadlineTime : '';
     if (!await this.store.addProject(this.name, this.description, this.color, this.deadlineDate, time, this.initialMeasurements, this.initialGoalIds)) return;
+    if (this.auth.demo()) {
+      const projectId = this.data().projects[0].id;
+      for (const item of this.initialMeasurements) await this.measurements.attach(projectId, item);
+      for (const id of this.initialGoalIds) await this.goals.linkProject(id, projectId);
+    }
     await this.measurements.refresh();
     await this.goals.refresh();
     this.initialMeasurements = [];

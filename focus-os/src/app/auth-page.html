@@ -50,5 +50,9 @@
         </nav>
       }
     }
+    @if (mode === 'login' || mode === 'register') {
+      <a class="secondary-button demo-entry" routerLink="/demo">Explore the demo →</a>
+      <p class="auth-copy">No account required. Try the app with sample data; changes reset when you exit.</p>
+    }
   </section>
 </main>

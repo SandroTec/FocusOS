@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthPage } from './auth-page';
 import { AccountPage } from './account-page';
-import { authGuard, guestGuard } from './auth.guards';
+import { authGuard, guestGuard, demoGuard } from './auth.guards';
 import { DashboardPage } from './dashboard-page';
 import { FocusPage } from './focus-page';
 import { GoalsPage } from './goals-page';
@@ -16,6 +16,7 @@ export const routes: Routes = [
   { path: 'forgot-password', component: AuthPage, canActivate: [guestGuard], data: { mode: 'forgot' } },
   { path: 'reset-password', component: AuthPage, data: { mode: 'reset' } },
   { path: 'auth/callback', component: AuthPage, data: { mode: 'callback' } },
+  { path: 'demo', component: AuthPage, canActivate: [demoGuard] },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'dashboard', component: DashboardPage, canActivate: [authGuard] },
   { path: 'focus', component: FocusPage, canActivate: [authGuard] },

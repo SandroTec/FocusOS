@@ -1,5 +1,8 @@
 
 :host { display: block; }
+.demo-banner { display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px;padding:12px 16px;border:1px solid var(--accent-primary);border-radius:10px;color:var(--text);background:color-mix(in srgb,var(--accent-primary) 10%,transparent); }
+.demo-banner span { flex:1;min-width:150px; }
+.demo-banner button { border:0;background:transparent;color:var(--accent-primary);font:inherit;cursor:pointer; }
 .signout-button { border: 0; background: transparent; color: #7d8490; cursor: pointer; font-size: 16px; }
 .signout-button:hover { color: #dce2e8; }
 .app-loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 11px; color: #9aa2ad; font-size: 16px; }

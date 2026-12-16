@@ -7,8 +7,17 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.waitUntilReady();
-  if (auth.user()) return true;
+  if (auth.user() || auth.demo()) return true;
   return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};
+
+/** Opens a shareable demo link without changing an existing account session. */
+export const demoGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.waitUntilReady();
+  auth.startDemo();
+  return router.createUrlTree(['/dashboard']);
 };
 
 /** Keeps signed-in users out of registration and login screens. */

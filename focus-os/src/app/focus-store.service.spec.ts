@@ -1,5 +1,10 @@
 import { emptyAppData, SPORTS_HABIT_ID } from './data.models';
 import { parseLegacyData } from './focus-store.service';
+import { FocusStore } from './focus-store.service';
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { AuthService } from './auth.service';
+import { FocusRepository } from './focus-repository.service';
 
 /** Verifies LocalStorage migration parsing and generated habit behavior. */
 describe('parseLegacyData', () => {
@@ -36,5 +41,19 @@ describe('parseLegacyData', () => {
 
     expect(migrated?.habits.filter(item => item.id === SPORTS_HABIT_ID)).toHaveLength(1);
     expect(migrated?.habits.find(item => item.id === SPORTS_HABIT_ID)?.name).toBe('Sport');
+  });
+});
+
+describe('interactive demo', () => {
+  it('keeps activity changes in the demo without sending them to Supabase', async () => {
+    const repository = { saveDiff: vi.fn() };
+    TestBed.configureTestingModule({ providers: [FocusStore,
+      { provide: AuthService, useValue: { ready: signal(true), user: signal(null), demo: signal(true) } },
+      { provide: FocusRepository, useValue: repository }] });
+    const store = TestBed.inject(FocusStore);
+    const saved = await store.addSport({ sport: 'Running', durationMinutes: 30, date: '2026-12-16', intensity: 3, notes: '' });
+    expect(saved).toBe(true);
+    expect(repository.saveDiff).not.toHaveBeenCalled();
+    expect(store.data().sports.some(item => item.sport === 'Running')).toBe(true);
   });
 });

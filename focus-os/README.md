@@ -2,6 +2,8 @@
 
 FocusOS is a personal productivity dashboard built with Angular standalone components, Signals, SCSS, and Supabase Auth/Postgres. Supabase is the source of truth for signed-in data; the browser copy is used only for the one-time import from the former local-only version.
 
+Visitors can open `/demo` without registering to explore a workspace with locally generated sample data. Changes are temporary, kept in the current browser tab, and cleared when leaving the demo. No Supabase account is created. An existing signed-in session takes precedence.
+
 ## Configure Supabase
 
 1. Create a Supabase project and enable email/password authentication with email confirmation.
@@ -15,6 +17,7 @@ FocusOS is a personal productivity dashboard built with Angular standalone compo
    - `supabase/migrations/202612070002_appearance_standard_profile.sql` adds the built-in standard profile selection.
    - `supabase/migrations/202612100001_project_measurements.sql` adds reusable project measurements and atomic session entry.
    - `supabase/migrations/202612100002_extended_goals.sql` extends goals and enables atomic project links; run it after the measurements migration.
+   - `supabase/migrations/202612160001_fix_session_measurement_save.sql` fixes saving focus sessions and their measurements.
 4. Add these Authentication redirect URLs, adjusting the local port if needed:
    - `http://localhost:4200/auth/callback`
    - `http://localhost:4200/reset-password`

@@ -1,6 +1,7 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { SupabaseClientService } from './supabase-client.service';
+import { readDemo, writeDemo } from './demo-storage';
 
 export interface AppearanceProfile { name: string; theme: 'dark' | 'light'; primary: string; secondary: string; chart: 'donut' | 'bar'; project: string; learning: string; other: string; }
 export const CHART_DEFAULTS = { project: '#9b83ff', learning: '#43cae8', other: '#64717c' } as const;
@@ -39,7 +40,7 @@ export class AppearanceService {
   private currentUser: string | null = null;
   private loadVersion = 0;
 
-  constructor() { effect(() => this.userChanged(this.auth.user()?.id ?? null)); }
+  constructor() { effect(() => this.userChanged(this.auth.demo() ? '__demo__' : this.auth.user()?.id ?? null)); }
 
   /** Clears the previous user's preferences before loading the next account. */
   private userChanged(id: string | null): void {
@@ -51,6 +52,10 @@ export class AppearanceService {
     this.error.set('');
     this.loading.set(false);
     this.apply(standardProfile());
+    if (id === '__demo__') {
+      const state = readDemo('appearance', () => ({ active: 3, profiles: [0, 1, 2].map(defaultProfile) }));
+      this.profiles.set(state.profiles); this.active.set(state.active); this.apply(this.current()); return;
+    }
     if (id && this.supabase.client) void this.load(id);
     else if (id) this.error.set('Appearance settings could not be loaded.');
   }
@@ -74,6 +79,11 @@ export class AppearanceService {
   async save(slot: number, draft: AppearanceProfile): Promise<void> {
     const id = this.currentUser;
     const version = this.loadVersion;
+    if (this.auth.demo()) {
+      const profiles = this.profiles().map((profile, index) => index === slot ? safeProfile(draft, slot) : profile);
+      this.profiles.set(profiles); this.active.set(slot); this.apply(slot === 3 ? standardProfile() : profiles[slot]);
+      writeDemo('appearance', { active: slot, profiles }); return;
+    }
     if (!id || !this.supabase.client || this.loading()) throw new Error('Appearance settings are not ready.');
     const profiles = this.profiles().map((profile, index) => index === slot ? safeProfile(draft, slot) : profile);
     const { error } = await this.supabase.client.from('appearance_preferences').upsert({ user_id: id, active_slot: slot, profiles });

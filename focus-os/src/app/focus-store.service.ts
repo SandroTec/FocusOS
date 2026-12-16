@@ -5,6 +5,8 @@ import { AppData, emptyAppData, FocusCategory, FocusSession, FocusTimerState,
 import { AuthService } from './auth.service';
 import { MeasurementDefinition } from './measurement.models';
 import { FocusRepository } from './focus-repository.service';
+import { demoData, removeFutureDemoSessions } from './demo-data';
+import { readDemo, writeDemo } from './demo-storage';
 
 const STORAGE_KEY = 'focusos.data.v1';
 const IMPORT_DONE_KEY = 'focusos.local-import.complete';
@@ -166,7 +168,7 @@ export class FocusStore {
   private queue: Promise<void> = Promise.resolve();
 
   constructor(private readonly auth: AuthService, private readonly repository: FocusRepository) {
-    effect(() => this.onAuthReady(this.auth.ready(), this.auth.user()?.id ?? null));
+    effect(() => this.onAuthReady(this.auth.ready(), this.auth.demo() ? '__demo__' : this.auth.user()?.id ?? null));
   }
 
   /** Clears an error message shown by the application shell. */
@@ -324,6 +326,10 @@ export class FocusStore {
 
   /** Runs one queued mutation and retains the old state after failures. */
   private async persistUpdate(change: (data: AppData) => AppData): Promise<boolean> {
+    if (this.auth.demo()) {
+      const after = this.withPending(change(this.data()));
+      this.data.set(after); writeDemo('activities', after); this.error.set(''); return true;
+    }
     const userId = this.activeUserId;
     if (!userId || this.loading()) return false;
     const before = this.data();
@@ -351,6 +357,10 @@ export class FocusStore {
     this.data.set(emptyAppData());
     this.importPrompt.set(null);
     this.error.set('');
+    if (userId === '__demo__') {
+      const data = removeFutureDemoSessions(readDemo('activities', demoData));
+      this.data.set(data); writeDemo('activities', data); this.loading.set(false); return;
+    }
     if (!userId) { this.loading.set(false); return; }
     this.loading.set(true);
     try {
