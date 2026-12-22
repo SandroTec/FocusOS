@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FocusCategory, FocusSession, localDateKey } from './data.models';
@@ -6,29 +6,21 @@ import { FocusStore } from './focus-store.service';
 import { PeriodSelection } from './period-selection.service';
 import { MeasurementsService } from './measurements.service';
 import { MeasurementDefinition, validMeasurementValue } from './measurement.models';
+import { FocusTimer } from './focus-timer';
 
 /** Provides timed and manually logged focus sessions. */
-@Component({ standalone: true, imports: [FormsModule, DatePipe], templateUrl: './focus-page.html' })
-export class FocusPage implements OnDestroy {
+@Component({ standalone: true, imports: [FormsModule, DatePipe, FocusTimer], templateUrl: './focus-page.html' })
+export class FocusPage {
   protected readonly store = inject(FocusStore);
   protected readonly data = this.store.data;
   protected readonly period = inject(PeriodSelection);
   protected readonly measurements = inject(MeasurementsService);
   protected manualValues: Record<string, string> = {};
-  protected reviewValues: Record<string, string> = {};
   protected measurementError = '';
   protected readonly visibleSessions = computed(() => this.data().sessions.filter(session =>
     this.period.contains(localDateKey(new Date(session.startAt)))));
-  protected readonly now = signal(Date.now());
-  protected readonly elapsed = computed(() => {
-    const timer = this.data().timer;
-    return timer.elapsedMs + (timer.status === 'running' && timer.startedAt !== null ? this.now() - timer.startedAt : 0);
-  });
   protected readonly categoryOptions: FocusCategory[] = ['Project', 'Learning', 'Other'];
   protected readonly today = localDateKey();
-  protected title = '';
-  protected category: FocusCategory | '' = '';
-  protected projectId = '';
   protected manualTitle = '';
   protected manualCategory: FocusCategory = 'Project';
   protected manualProjectId = '';
@@ -38,50 +30,6 @@ export class FocusPage implements OnDestroy {
   protected manualRating = 4;
   protected manualNotes = '';
   protected editingId: string | null = null;
-  protected readonly activeTab = signal<'timer' | 'rating'>(this.store.data().pendingSession ? 'rating' : 'timer');
-  protected rating = 0;
-  protected ratingNotes = '';
-  private readonly ticker = window.setInterval(() => this.now.set(Date.now()), 1000);
-
-  /** Stops the display clock when the page is destroyed. */
-  ngOnDestroy(): void { window.clearInterval(this.ticker); }
-
-  /** Formats elapsed milliseconds as a clock-style duration. */
-  protected formatTime(ms: number): string {
-    const total = Math.floor(ms / 1000);
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return pad(Math.floor(total / 3600)) + ':' + pad(Math.floor(total / 60) % 60) + ':' + pad(total % 60);
-  }
-  /** Starts a timer after validating its required fields. */
-  protected async start(): Promise<void> {
-    if (!this.title.trim() || !this.category || !this.projectId || this.data().pendingSession) return;
-    const saved = await this.store.startTimer(this.title, this.category, this.projectId === 'none' ? '' : this.projectId);
-    if (!saved) return;
-    this.title = '';
-    this.category = '';
-    this.projectId = '';
-  }
-  /** Stops the timer and opens its rating form. */
-  protected async stop(): Promise<void> {
-    if (!await this.store.stopTimer()) return;
-    this.projectId = '';
-    this.rating = 0;
-    this.ratingNotes = '';
-    this.activeTab.set('rating');
-  }
-
-  /** Saves the required rating for a completed timer session. */
-  protected async saveTimerReview(): Promise<void> {
-    if (!this.data().pendingSession || this.rating < 1 || this.rating > 5) return;
-    if (!this.measurementsReady(this.data().pendingSession?.projectId ?? '')) return;
-    const values = this.validValues(this.reviewValues, this.fieldsFor(this.data().pendingSession?.projectId ?? ''));
-    if (!values || !await this.store.savePendingSession(this.rating, this.ratingNotes, values)) return;
-    this.rating = 0;
-    this.ratingNotes = '';
-    this.reviewValues = {};
-    this.activeTab.set('timer');
-  }
-
   /** Adds a manual session or saves edits to an existing session. */
   protected async submitManual(): Promise<void> {
     const input = this.buildManualSession();

@@ -7,6 +7,9 @@ import { GoalDefinition, GoalEvaluation, GoalMetric, GoalPeriod, GoalPeriodRange
 import { GoalsStore } from './goals-store.service';
 import { PeriodSelection, SelectedPeriod } from './period-selection.service';
 import { AppearanceService } from './appearance.service';
+import { FocusTimer } from './focus-timer';
+import { AuthService } from './auth.service';
+import { readDemo, writeDemo } from './demo-storage';
 
 interface DashboardMetrics {
   sessions: FocusSession[];
@@ -117,8 +120,13 @@ function summarizeMetrics(data: AppData, start: Date, end: Date, previousStart: 
 }
 
 /** Presents weekly focus, habit, and activity analytics. */
-@Component({ standalone: true, imports: [RouterLink], templateUrl: './dashboard-page.html' })
+@Component({ standalone: true, imports: [RouterLink, FocusTimer], templateUrl: './dashboard-page.html' })
 export class DashboardPage {
+  private readonly auth = inject(AuthService);
+  protected readonly showDemoIntro = signal(this.auth.demo() && !readDemo('intro', () => false));
+
+  /** Hides the introduction for the rest of the demo session. */
+  protected dismissDemoIntro(): void { writeDemo('intro', true); this.showDemoIntro.set(false); }
   private readonly store = inject(FocusStore);
   private readonly goalStore = inject(GoalsStore);
   protected readonly period = inject(PeriodSelection);

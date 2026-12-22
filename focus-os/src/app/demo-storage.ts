@@ -19,7 +19,7 @@ export function writeDemo<T>(key: string, value: T): void {
 /** Clears temporary state when a visitor exits the demo. */
 export function clearDemoData(): void {
   memory.clear();
-  for (const key of ['activities', 'goals', 'definitions', 'projects', 'appearance']) {
+  for (const key of ['activities', 'goals', 'definitions', 'projects', 'appearance', 'intro']) {
     try { sessionStorage.removeItem(PREFIX + key); } catch { /* Storage is optional. */ }
   }
 }
