@@ -1,6 +1,7 @@
 import { SPORTS_HABIT_ID } from './data.models';
 import { GoalActivities, GoalDefinition, GoalEvaluation, GoalMetric, GoalPeriod, GoalPeriodRange, GoalVersion } from './goal.models';
 import { sumMeasurementValues } from './measurement.models';
+import { formatMinutes } from './duration-format';
 
 /** Formats an instant as a calendar date in the goal's saved time zone. */
 export function dateKeyInZone(value: Date, timeZone: string): string {
@@ -62,7 +63,7 @@ export function evaluateGoal(version: GoalVersion, activities: GoalActivities, r
 
 /** Formats the measured value with its matching unit. */
 export function goalValueLabel(value: number | string, metric: GoalMetric, unit = ''): string {
-  if (metric === 'minutes') return durationLabel(Number(value));
+  if (metric === 'minutes') return formatMinutes(Number(value), 'compact');
   if (metric === 'measurement') return `${value}${unit ? ' ' + unit : ''}`;
   const label = metric === 'sessions' ? 'sessions' : metric === 'days' ? 'days' : 'completions';
   return `${Math.floor(Number(value))} ${label}`;
@@ -167,10 +168,4 @@ function periodLabel(period: GoalPeriod, start: string, endExclusive: string): s
   const first = formatter.format(new Date(`${start}T00:00:00Z`));
   const last = formatter.format(new Date(`${shiftDate(endExclusive, -1)}T00:00:00Z`));
   return period === 'month' ? new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${start}T00:00:00Z`)) : `${first} – ${last}`;
-}
-
-/** Formats a minute total in a compact goal card style. */
-function durationLabel(minutes: number): string {
-  const total = Math.floor(minutes);
-  return total >= 60 ? `${Math.floor(total / 60)}h ${total % 60}m` : `${total} min`;
 }

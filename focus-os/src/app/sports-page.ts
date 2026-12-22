@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { FocusStore } from './focus-store.service';
 import { localDateKey, SportEntry } from './data.models';
 import { PeriodSelection } from './period-selection.service';
+import { formatMinutes } from './duration-format';
 
 /** Records workouts and summarizes activity for the current week. */
 @Component({ standalone: true, imports: [FormsModule, DatePipe], templateUrl: './sports-page.html' })
@@ -56,8 +57,6 @@ export class SportsPage {
   }
   /** Formats workout minutes for display. */
   protected durationLabel(minutes: number): string {
-    return minutes >= 60
-      ? `${Math.floor(minutes / 60)}h ${minutes % 60}m`
-      : `${minutes} min`;
+    return formatMinutes(minutes, 'compact');
   }
 }

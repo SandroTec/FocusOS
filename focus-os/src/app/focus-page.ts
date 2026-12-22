@@ -30,6 +30,7 @@ export class FocusPage {
   protected manualRating = 4;
   protected manualNotes = '';
   protected editingId: string | null = null;
+  private durationChanged = false;
   /** Adds a manual session or saves edits to an existing session. */
   protected async submitManual(): Promise<void> {
     const input = this.buildManualSession();
@@ -52,14 +53,19 @@ export class FocusPage {
   /** Converts the manual duration input to the stored minute unit. */
   private durationInMinutes(): number {
     const multiplier = this.manualDurationUnit === 'hours' ? 60 : 1;
+    const original = this.data().sessions.find(session => session.id === this.editingId);
+    if (original && !this.durationChanged) return original.durationMinutes;
     return Math.round(Number(this.manualDuration) * multiplier);
   }
+
+  /** Marks an explicit duration edit so it can replace the original precision. */
+  protected durationEdited(): void { this.durationChanged = true; }
 
   /** Keeps the entered duration unchanged when switching its display unit. */
   protected setManualDurationUnit(unit: 'minutes' | 'hours'): void {
     const minutes = this.durationInMinutes();
     this.manualDurationUnit = unit;
-    this.manualDuration = unit === 'hours' ? minutes / 60 : minutes;
+    this.manualDuration = Number((unit === 'hours' ? minutes / 60 : minutes).toFixed(unit === 'hours' ? 4 : 2));
   }
 
   /** Collects the validated values shared by manual create and edit. */
@@ -71,7 +77,7 @@ export class FocusPage {
       startAt: start.toISOString(),
       endAt: end.toISOString(),
       durationMinutes: minutes,
-      durationSeconds: minutes * 60,
+      durationSeconds: Math.round(minutes * 60),
       rating: this.manualRating,
       notes: this.manualNotes.trim(),
     };
@@ -93,7 +99,8 @@ export class FocusPage {
     this.manualCategory = session.category;
     this.manualProjectId = session.projectId ?? '';
     this.manualStart = localDateKey(new Date(session.startAt));
-    this.manualDuration = session.durationMinutes;
+    this.manualDuration = Number(session.durationMinutes.toFixed(2));
+    this.durationChanged = false;
     this.manualDurationUnit = 'minutes';
     this.manualRating = session.rating;
     this.manualNotes = session.notes;
@@ -103,6 +110,7 @@ export class FocusPage {
   /** Resets manual-entry fields and exits edit mode. */
   protected cancelEdit(): void {
     this.editingId = null;
+    this.durationChanged = false;
     this.manualTitle = '';
     this.manualCategory = 'Project';
     this.manualProjectId = '';

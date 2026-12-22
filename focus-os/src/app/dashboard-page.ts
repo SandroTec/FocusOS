@@ -7,6 +7,7 @@ import { GoalDefinition, GoalEvaluation, GoalMetric, GoalPeriod, GoalPeriodRange
 import { GoalsStore } from './goals-store.service';
 import { PeriodSelection, SelectedPeriod } from './period-selection.service';
 import { AppearanceService } from './appearance.service';
+import { formatMinutes } from './duration-format';
 import { FocusTimer } from './focus-timer';
 import { AuthService } from './auth.service';
 import { readDemo, writeDemo } from './demo-storage';
@@ -224,9 +225,7 @@ export class DashboardPage {
 
   /** Formats a duration in minutes as hours and minutes. */
   protected hours(minutes: number): string {
-    if (minutes > 0 && minutes < 1) return '<1m';
-    const total = Math.floor(minutes);
-    return `${Math.floor(total / 60)}h ${total % 60}m`;
+    return formatMinutes(minutes);
   }
 
   /** Builds a category donut using the matching dashboard colors. */
