@@ -19,6 +19,7 @@ export function demoData(today = new Date()): AppData {
     { id: 'project-2', name: 'FocusOS', description: 'Explore a productivity dashboard.', color: '#4ad8c0', status: 'Active', createdAt: day(30) },
     { id: 'project-3', name: 'Creative studio', description: 'Design and prototype new ideas.', color: '#f4a65e', status: 'Active', createdAt: day(30) },
     { id: 'project-4', name: 'Learning journal', description: 'Build skills and document progress.', color: '#5bb8ed', status: 'Active', createdAt: day(30) },
+    { id: 'project-5', name: 'Angular framework', description: 'Example of a public GitHub repository.', color: '#f27692', status: 'Active', createdAt: day(30), githubUrl: 'https://github.com/angular/angular' },
   ];
   return { ...emptyAppData(), sessions, habits, completions, sports, projects };
 }

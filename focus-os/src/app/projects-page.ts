@@ -10,9 +10,12 @@ import { GoalsStore } from './goals-store.service';
 import { GoalDefinition, GoalVersion } from './goal.models';
 import { dateKeyInZone } from './goal-evaluator';
 import { AuthService } from './auth.service';
+import { ProjectGithub } from './project-github';
+import { normalizeGitHubUrl } from './github-repository.service';
+import { formatMinutes } from './duration-format';
 
 /** Manages project details, status, and linked focus time. */
-@Component({ standalone: true, imports: [FormsModule, ProjectMeasurements], templateUrl: './projects-page.html' })
+@Component({ standalone: true, imports: [FormsModule, ProjectMeasurements, ProjectGithub], templateUrl: './projects-page.html' })
 export class ProjectsPage {
   protected readonly store = inject(FocusStore);
   protected readonly data = this.store.data;
@@ -39,6 +42,8 @@ export class ProjectsPage {
   protected deadlineDate = '';
   protected deadlineMode: 'day' | 'date-time' = 'day';
   protected deadlineTime = '';
+  protected githubUrl = '';
+  protected githubError = '';
   protected editingProjectId: string | null = null;
   protected editName = '';
   protected editDescription = '';
@@ -46,6 +51,7 @@ export class ProjectsPage {
   protected editDeadlineDate = '';
   protected editDeadlineMode: 'day' | 'date-time' = 'day';
   protected editDeadlineTime = '';
+  protected editGithubUrl = '';
   protected readonly activeCount = computed(() => this.data().projects.filter(project => project.status === 'Active').length);
   /** Returns focus minutes linked to the given project. */
   protected totalMinutes(projectId: string): number {
@@ -66,7 +72,7 @@ export class ProjectsPage {
   protected get allTrackedMinutes(): number { return this.data().sessions.filter(session => !!session.projectId).reduce((sum, item) => sum + item.durationMinutes, 0); }
   /** Formats tracked minutes as hours and minutes. */
   protected durationLabel(minutes: number): string {
-    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+    return formatMinutes(minutes);
   }
   /** Formats a stored project deadline without converting its calendar day. */
   protected deadlineLabel(project: Project): string {
@@ -89,23 +95,29 @@ export class ProjectsPage {
     this.editDeadlineDate = project.deadlineDate ?? '';
     this.editDeadlineMode = project.deadlineTime ? 'date-time' : 'day';
     this.editDeadlineTime = project.deadlineTime ?? '';
+    this.editGithubUrl = project.githubUrl ?? '';
+    this.githubError = '';
   }
   /** Saves valid project edits. */
   protected async saveEdit(project: Project): Promise<void> {
     if (!this.editName.trim() || this.invalidEditDeadline()) return;
+    const githubUrl = this.validGithubUrl(this.editGithubUrl);
+    if (githubUrl === null) return;
     const saved = await this.store.updateProject({ ...project, name: this.editName.trim(), description: this.editDescription.trim(), color: this.editColor,
-      deadlineDate: this.editDeadlineDate || undefined, deadlineTime: this.selectedEditTime() });
+      deadlineDate: this.editDeadlineDate || undefined, deadlineTime: this.selectedEditTime(), githubUrl: githubUrl || undefined });
     if (!saved) return;
     this.editingProjectId = null;
   }
   /** Creates a project from the new-project form. */
   protected async add(): Promise<void> {
     if (!this.name.trim() || this.invalidDeadline()) return;
+    const githubUrl = this.validGithubUrl(this.githubUrl);
+    if (githubUrl === null) return;
     if (this.initialGoalIds.some(id => { const goal = this.goals.goals().find(item => item.id === id); return !goal || !this.goalCompatible(goal); })) {
       this.store.error.set('A selected goal is no longer compatible with the project measurements.'); return;
     }
     const time = this.deadlineMode === 'date-time' ? this.deadlineTime : '';
-    if (!await this.store.addProject(this.name, this.description, this.color, this.deadlineDate, time, this.initialMeasurements, this.initialGoalIds)) return;
+    if (!await this.store.addProject(this.name, this.description, this.color, this.deadlineDate, time, this.initialMeasurements, this.initialGoalIds, githubUrl)) return;
     if (this.auth.demo()) {
       const projectId = this.data().projects[0].id;
       for (const item of this.initialMeasurements) await this.measurements.attach(projectId, item);
@@ -117,6 +129,7 @@ export class ProjectsPage {
     this.initialGoalIds = [];
     this.name = '';
     this.description = '';
+    this.githubUrl = '';
     this.deadlineDate = '';
     this.deadlineMode = 'day';
     this.deadlineTime = '';
@@ -196,5 +209,14 @@ export class ProjectsPage {
   /** Returns the selected edit time only for a complete date-and-time deadline. */
   private selectedEditTime(): string | undefined {
     return this.editDeadlineDate && this.editDeadlineMode === 'date-time' ? this.editDeadlineTime : undefined;
+  }
+
+  /** Validates the optional link without requiring an active GitHub connection. */
+  private validGithubUrl(input: string): string | null {
+    this.githubError = '';
+    if (!input.trim()) return '';
+    const url = normalizeGitHubUrl(input);
+    if (!url) this.githubError = 'Enter a GitHub repository URL, such as https://github.com/owner/repository.';
+    return url;
   }
 }

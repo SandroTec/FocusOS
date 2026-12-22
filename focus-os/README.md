@@ -18,6 +18,7 @@ Visitors can open `/demo` without registering to explore a workspace with locall
    - `supabase/migrations/202612100001_project_measurements.sql` adds reusable project measurements and atomic session entry.
    - `supabase/migrations/202612100002_extended_goals.sql` extends goals and enables atomic project links; run it after the measurements migration.
    - `supabase/migrations/202612160001_fix_session_measurement_save.sql` fixes saving focus sessions and their measurements.
+   - `supabase/migrations/202612230001_project_github_url.sql` stores optional GitHub repository links on projects.
 4. Add these Authentication redirect URLs, adjusting the local port if needed:
    - `http://localhost:4200/auth/callback`
    - `http://localhost:4200/reset-password`

@@ -291,8 +291,8 @@ export class FocusStore {
   }
 
   /** Adds an active project. */
-  addProject(name: string, description: string, color: string, deadlineDate = '', deadlineTime = '', measurements: MeasurementDefinition[] = [], goalIds: string[] = []): Promise<boolean> {
-    const project = { ...this.createProject(name, description, color, deadlineDate, deadlineTime), initialMeasurements: measurements, initialGoalIds: goalIds };
+  addProject(name: string, description: string, color: string, deadlineDate = '', deadlineTime = '', measurements: MeasurementDefinition[] = [], goalIds: string[] = [], githubUrl = ''): Promise<boolean> {
+    const project = { ...this.createProject(name, description, color, deadlineDate, deadlineTime), githubUrl: githubUrl || undefined, initialMeasurements: measurements, initialGoalIds: goalIds };
     return project.name ? this.update(data => ({ ...data, projects: [project, ...data.projects] })) : Promise.resolve(false);
   }
 

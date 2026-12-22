@@ -1,0 +1,16 @@
+@if (safeUrl; as link) {
+  <div class="github-header github-link"><a [href]="link" target="_blank" rel="noopener noreferrer">Open GitHub repository ↗</a></div>
+  <details class="measurement-editor github-panel" (toggle)="opened($event)">
+    <summary>GitHub overview and commits</summary>
+    <div class="github-header"><button type="button" class="row-button" [disabled]="loading()" (click)="load(true)">Refresh</button></div>
+    @if (loading()) { <p class="muted-note" role="status">Loading GitHub details…</p> }
+    @if (error()) { <p class="measurement-error" role="alert">{{ error() }}</p> }
+    @if (overview(); as repo) {
+      <strong>{{ repo.name }}</strong><p class="muted-note">{{ repo.description }}</p>
+      <p class="muted-note">{{ repo.language }} · {{ repo.branch }}@if (repo.updated) { · Updated {{ repo.updated | date:'medium' }} }</p>
+      <h4>Recent commits · {{ repo.branch }}</h4>
+      @for (commit of repo.commits; track commit.sha) { <div class="github-commit"><span>@if (commit.url) { <a [href]="commit.url" target="_blank" rel="noopener noreferrer">{{ commit.message }}</a> } @else { {{ commit.message }} }</span><time>{{ commit.date | date:'medium' }}</time></div> }
+      @empty { <p class="muted-note">No commits to show yet.</p> }
+    }
+  </details>
+}

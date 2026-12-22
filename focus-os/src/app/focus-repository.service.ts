@@ -210,7 +210,7 @@ export class FocusRepository {
   }
 
   /** Converts a project to its database column names. */
-  private projectRow = (item: AppData['projects'][number], user_id: string): Row => ({ id: item.id, user_id, name: item.name, description: item.description, color: item.color, status: item.status, created_at: item.createdAt, deadline_date: item.deadlineDate ?? null, deadline_time: item.deadlineTime ?? null });
+  private projectRow = (item: AppData['projects'][number], user_id: string): Row => ({ id: item.id, user_id, name: item.name, description: item.description, color: item.color, status: item.status, created_at: item.createdAt, deadline_date: item.deadlineDate ?? null, deadline_time: item.deadlineTime ?? null, github_url: item.githubUrl ?? null });
   /** Converts a habit to its database column names. */
   private habitRow = (item: AppData['habits'][number], user_id: string): Row => ({ id: item.id, user_id, name: item.name, color: item.color, archived: item.archived, created_at: item.createdAt });
   /** Converts a session to its database column names. */
@@ -251,7 +251,7 @@ export class FocusRepository {
   /** Maps database fields to a focus session model. */
   private sessionModel = (row: Row): FocusSession => ({ id: row['id'], title: row['title'], category: row['category'], projectId: row['project_id'] ?? undefined, startAt: row['start_at'], endAt: row['end_at'], durationMinutes: Number(row['duration_minutes']), durationSeconds: row['duration_seconds'] === null ? undefined : Number(row['duration_seconds']), rating: Number(row['rating']), notes: row['notes'] });
   /** Maps database fields to a project model. */
-  private projectModel = (row: Row): AppData['projects'][number] => ({ id: row['id'], name: row['name'], description: row['description'], color: row['color'], status: row['status'], createdAt: row['created_at'], deadlineDate: row['deadline_date'] ?? undefined, deadlineTime: row['deadline_time']?.slice(0, 5) ?? undefined });
+  private projectModel = (row: Row): AppData['projects'][number] => ({ id: row['id'], name: row['name'], description: row['description'], color: row['color'], status: row['status'], createdAt: row['created_at'], deadlineDate: row['deadline_date'] ?? undefined, deadlineTime: row['deadline_time']?.slice(0, 5) ?? undefined, githubUrl: row['github_url'] ?? undefined });
   /** Maps database fields to a habit model. */
   private habitModel = (row: Row): AppData['habits'][number] => ({ id: row['id'], name: row['id'] === SPORTS_HABIT_ID ? 'Sport' : row['name'], color: row['color'], archived: row['archived'], createdAt: row['created_at'] });
   /** Maps database fields to a completion model. */

@@ -65,6 +65,7 @@ export interface Project {
   createdAt: string;
   deadlineDate?: string;
   deadlineTime?: string;
+  githubUrl?: string;
   /** Definitions included only when initially creating the project. */
   initialMeasurements?: MeasurementDefinition[];
   /** Goal links submitted atomically when a project is created. */
