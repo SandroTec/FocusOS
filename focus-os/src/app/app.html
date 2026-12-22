@@ -15,7 +15,7 @@
         <a class="nav-item" routerLink="/goals" routerLinkActive="active" aria-label="Goals" title="Goals"><svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4m9-9h-4M7 12H3m15.36-6.36-2.83 2.83m-7.06 7.06-2.83 2.83m12.72 0-2.83-2.83m-7.06-7.06-2.83-2.83"/><circle cx="12" cy="12" r="5"/></svg><span>Goals</span></a>
         <a class="nav-item" routerLink="/account" routerLinkActive="active" aria-label="Account" title="Account"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.87 2.87-.06-.06A1.7 1.7 0 0 0 15 19.4l-.1.03V21H9.1v-1.57L9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.87-2.87.06-.06A1.7 1.7 0 0 0 4.6 15l-.03-.1H3V9.1h1.57L4.6 9a1.7 1.7 0 0 0-.34-1.87L4.2 7.07 7.07 4.2l.06.06A1.7 1.7 0 0 0 9 4.6l.1-.03V3h5.8v1.57L15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06 2.87 2.87-.06.06A1.7 1.7 0 0 0 19.4 9l.03.1H21v5.8h-1.57z"/></svg><span>Account</span></a>
       </nav>
-      <div class="sidebar-bottom"><span>{{ auth.demo() ? 'DEMO WORKSPACE' : 'PERSONAL WORKSPACE' }}</span>@if (!auth.demo()) { <a class="avatar" routerLink="/account" aria-label="Account settings">{{ userInitial }}</a> }<button class="signout-button" (click)="signOut()">{{ auth.demo() ? 'Exit demo' : 'Sign out' }}</button></div>
+      <div class="sidebar-bottom"><span class="workspace-label">{{ auth.demo() ? 'DEMO WORKSPACE' : 'PERSONAL WORKSPACE' }}</span>@if (!auth.demo()) { <a class="avatar" routerLink="/account" aria-label="Account settings">{{ userInitial }}</a> }<button class="signout-button" (click)="signOut()">{{ auth.demo() ? 'Exit demo' : 'Sign out' }}</button><a class="sidebar-legal" routerLink="/impressum">Impressum</a></div>
     </aside>
     <main class="main-content">
       @if (auth.demo()) { <div class="demo-banner" role="status"><strong>Demo mode</strong><span>Changes are temporary and reset when you exit.</span><button type="button" (click)="signOut()">Exit demo</button></div> }
@@ -64,7 +64,6 @@
         }
       }
       <router-outlet />
-      <footer class="legal-footer"><a routerLink="/impressum">Impressum</a></footer>
     </main>
     @if (store.error()) {
       <div class="store-error" role="alert"><span>{{ store.error() }}</span><button (click)="store.clearError()" aria-label="Dismiss error">×</button></div>
