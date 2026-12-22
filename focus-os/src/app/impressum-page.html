@@ -1,0 +1,16 @@
+<section class="legal-page" [class.legal-standalone]="!auth.user() && !auth.demo()" aria-labelledby="legal-title">
+  @if (!auth.user() && !auth.demo()) { <a class="legal-brand" routerLink="/login">Focus<span>OS</span></a> }
+  <article class="panel legal-card">
+    <p class="eyebrow">LEGAL NOTICE</p>
+    <h1 id="legal-title">Impressum</h1>
+    <section aria-labelledby="provider-heading">
+      <h2 id="provider-heading">Angaben gemäß § 5 DDG</h2>
+      <address>Alessandro Bonomo<br>Dorfstr. 2<br>77736 Zell am Harmersbach<br>Deutschland</address>
+    </section>
+    <section aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Kontakt</h2>
+      <p>E-Mail: <a href="mailto:bonomo.alessandro02@gmail.com">bonomo.alessandro02&#64;gmail.com</a></p>
+    </section>
+    @if (!auth.user() && !auth.demo()) { <a class="legal-back" routerLink="/login">← Back to sign in</a> }
+  </article>
+</section>

@@ -8,6 +8,7 @@ import { GoalsPage } from './goals-page';
 import { HabitsPage } from './habits-page';
 import { ProjectsPage } from './projects-page';
 import { SportsPage } from './sports-page';
+import { ImpressumPage } from './impressum-page';
 
 /** Application routes and their standalone page components. */
 export const routes: Routes = [
@@ -17,6 +18,7 @@ export const routes: Routes = [
   { path: 'reset-password', component: AuthPage, data: { mode: 'reset' } },
   { path: 'auth/callback', component: AuthPage, data: { mode: 'callback' } },
   { path: 'demo', component: AuthPage, canActivate: [demoGuard] },
+  { path: 'impressum', component: ImpressumPage },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'dashboard', component: DashboardPage, canActivate: [authGuard] },
   { path: 'focus', component: FocusPage, canActivate: [authGuard] },

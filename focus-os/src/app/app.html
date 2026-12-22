@@ -19,11 +19,11 @@
     </aside>
     <main class="main-content">
       @if (auth.demo()) { <div class="demo-banner" role="status"><strong>Demo mode</strong><span>Changes are temporary and reset when you exit.</span><button type="button" (click)="signOut()">Exit demo</button></div> }
-      <header class="topbar">
+      @if (!isImpressumPage) { <header class="topbar">
         <div><p class="eyebrow">YOUR PERSONAL ANALYTICS</p><h1>{{ pageTitle }}</h1></div>
         <div class="topbar-actions">@if (store.data().timer.status !== 'idle') { <a class="timer-chip" routerLink="/focus"><i></i>{{ timerLabel() }}<span>{{ store.data().timer.status === 'running' ? 'Running' : 'Paused' }}</span></a> }</div>
-      </header>
-      @if (!isAccountPage) {
+      </header> }
+      @if (!isAccountPage && !isImpressumPage) {
         <div class="page-date">{{ dateLabel }}</div>
         <div class="period-toolbar" aria-label="History period">
         <button type="button" (click)="period.moveWeek(-1)" aria-label="Previous week">‹</button>
@@ -64,6 +64,7 @@
         }
       }
       <router-outlet />
+      <footer class="legal-footer"><a routerLink="/impressum">Impressum</a></footer>
     </main>
     @if (store.error()) {
       <div class="store-error" role="alert"><span>{{ store.error() }}</span><button (click)="store.clearError()" aria-label="Dismiss error">×</button></div>

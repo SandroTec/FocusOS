@@ -28,6 +28,10 @@
 .confirmation-actions { display:flex;align-items:center;flex-wrap:wrap;gap:18px; }
 .auth-link { font-size: 16px; }
 .demo-entry { display:flex;align-items:center;justify-content:center;text-align:center;margin-top:24px;text-decoration:none; }
+.auth-legal { margin-top:24px; }
+.auth-legal a { color:#b5c3c4;text-decoration:none; }
+.auth-legal a:hover { color:var(--accent-primary,#7fe4cf); }
+.auth-legal a:focus-visible { outline:2px solid var(--accent-primary,#7fe4cf);outline-offset:4px; }
 @media (max-width: 480px) { .auth-card { padding: 25px 20px; } }
 @media (max-width: 760px) {
  .auth-card .eyebrow, .auth-copy, .auth-copy code, .auth-form label, .auth-field, .auth-links, .auth-message,.auth-error, .auth-link { font-size: 14px; } }

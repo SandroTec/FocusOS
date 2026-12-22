@@ -37,6 +37,7 @@ export class App implements OnDestroy {
   protected choosingEnd = false;
   private readonly router = inject(Router);
   protected get isAccountPage(): boolean { return this.router.url.split('?')[0] === '/account'; }
+  protected get isImpressumPage(): boolean { return this.router.url.split('?')[0] === '/impressum'; }
   protected get calendarWeeks() { return weeksForMonth(this.pickerCalendarYear, this.pickerCalendarMonth); }
   protected get canPreviousMonth(): boolean { return this.pickerCalendarYear > 2000 || this.pickerCalendarMonth > 0; }
   protected get canNextMonth(): boolean { return this.pickerCalendarYear < this.currentCalendarYear || this.pickerCalendarMonth < this.currentCalendarMonth; }
